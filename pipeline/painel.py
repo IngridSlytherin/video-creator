@@ -371,8 +371,9 @@ def lingua_canal():
     return canal_cfg.idioma(canal_cfg.carregar(obrigatorio=False))["lingua"]
 
 
-APRENDIZADOS = ("Se existir, leia dados/aprendizados.md (o que funciona no canal) e siga a seção "
-                "\"Regras do canal\", tirada dos números reais do canal. Leia também dados/videos-do-canal.json "
+APRENDIZADOS = ("Se existir, leia dados/aprendizados.md (o que funciona no canal) e siga as seções "
+                "\"Regras do canal\" (tirada dos números reais do canal) e \"Minhas regras\" (escrita pela dona "
+                "do canal; vale mais que as outras). Leia também dados/videos-do-canal.json "
                 "(todos os vídeos já publicados, com views) e historico.json, se existirem.")
 
 PROMPT_IDEIAS = """{canal}
@@ -409,7 +410,7 @@ Passos:
 0. Confira em dados/videos-do-canal.json (se existir) que essa pergunta ainda não foi publicada no canal;
    se já foi, mude o ângulo (outro fato do mesmo animal) e ajuste o título.
 1. Leia COMO-USAR.md, dados/canal.json, dados/aprendizados.md (se existir; siga as "Regras do canal",
-   inclusive a duração) e o modelo de roteiro:
+   inclusive a duração, e as "Minhas regras") e o modelo de roteiro:
    {modelo}. Use exatamente a mesma estrutura de campos do modelo.
 2. Confira os fatos principais com WebSearch. Se um fato não se confirmar, troque por outro verdadeiro.
    Coloque as fontes em publicacao.fontes.
@@ -485,7 +486,7 @@ Passos:
    desenho ou estátua (ex.: dinossauro), ponha "toy", "cartoon", "child" em "evitar".
 4. Crie "tituloTela", "duracao" (pelo tamanho do texto: "curto" até ~45 s, "padrao" até ~65 s, "longo"
    acima disso; vídeo longo = "video") e "publicacao" (titulo, descricao, hashtags) na língua do roteiro,
-   seguindo as "Regras do canal" de dados/aprendizados.md, se existir, para o título.
+   seguindo as "Regras do canal" e as "Minhas regras" de dados/aprendizados.md, se existir, para o título e as hashtags.
    "fontes": as que a pessoa citou no texto; senão, lista vazia.
 5. No topo do JSON: "voz": "{voz}" e "formato": "{formato_json}".
 5b. {animacoes}

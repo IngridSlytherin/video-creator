@@ -27,7 +27,8 @@ leia só `dados/aprendizados.md` (se existir) e `historico.json` (se existir), s
    Regras:
    - Só temas da categoria do canal. Nada que dependa de imagens de terceiros (jogos, filmes,
      marcas, pessoas famosas): as imagens vêm do Pexels.
-   - Siga as "Regras do canal" de `dados/aprendizados.md` (tiradas dos números do canal).
+   - Siga as "Regras do canal" (tiradas dos números do canal) e as "Minhas regras" (escritas pela dona do
+     canal) de `dados/aprendizados.md`.
    - Nunca repita uma pergunta que está em `dados/videos-do-canal.json` (vídeos já publicados):
      o vídeo repetido rende bem menos. O mesmo animal pode voltar com um ângulo novo.
    - Varie o formato dos títulos entre as sugestões (no máximo 1 começando com "Por que").
