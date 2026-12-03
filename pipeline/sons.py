@@ -5,7 +5,8 @@ Uso direto (gera amostras para ouvir):
     python -I pipeline/sons.py chuva_fraca 240 x.wav
 
 Cada som é uma função (segundos, semente) -> matriz estéreo float32 (n, 2) entre -1 e 1.
-Para criar um som novo (mar, fogueira...), escreva outra função e registre em SONS.
+Para criar um som novo, escreva outra função, registre em SONS e ponha as imagens em
+relaxante.PRESETS e o nome em painel.SONS_RELAX.
 """
 import subprocess
 import sys
@@ -185,7 +186,132 @@ def vento_passaros(segundos, semente=3):
     return normalizar(vento(n, rng) * 0.8 + passaros(n, rng) * 1.0, 0.8)
 
 
-SONS = {"chuva_fraca": chuva_fraca, "chuva_media": chuva_media, "vento_passaros": vento_passaros}
+def so_vento(segundos, semente=4):
+    rng = np.random.default_rng(semente)
+    return normalizar(reverb(vento(int(segundos * TAXA), rng), rng, segundos=1.0, mistura=0.2), 0.8)
+
+
+# ---------------------------------------------------------------- mar
+def ondas_mar(segundos, semente=5):
+    """Ondas quebrando de tempos em tempos (8 a 14 s), sobre o ronco constante do mar."""
+    rng = np.random.default_rng(semente)
+    n = int(segundos * TAXA)
+    t = np.arange(n) / TAXA
+    # envelope das ondas: cada uma cresce devagar, quebra e espalha (recua) mais devagar ainda
+    env = np.zeros(n, dtype=np.float32)
+    quebra = np.zeros(n, dtype=np.float32)
+    pos = rng.uniform(0, 4)
+    while pos < segundos + 6:
+        forca = rng.uniform(0.6, 1.0)
+        sobe, desce = rng.uniform(2.5, 4.0), rng.uniform(4.5, 7.0)
+        d = t - pos
+        onda = np.where(d < 0, np.exp(-((d / sobe) ** 2) * 3), np.exp(-d / (desce / 2.5)))
+        env = np.maximum(env, (onda * forca).astype(np.float32))
+        # a "quebra": chiado forte logo depois do pico, que some rápido
+        quebra += (np.where(d < 0, 0, np.exp(-d / 1.2) * (1 - np.exp(-d / 0.15))) * forca).astype(np.float32)
+        pos += rng.uniform(8, 14)
+    env, quebra = env[:, None], np.clip(quebra, 0, 1.2)[:, None]
+    ronco = filtro(ruido_marrom(n, rng), "bandpass", (60, 400)) * (0.35 + 0.65 * env)
+    agua = filtro(ruido_branco(n, rng), "bandpass", (300, 2500)) * env * 0.09
+    espuma = filtro(ruido_branco(n, rng), "bandpass", (1500, 7000)) * quebra * 0.06
+    # cada lado do estéreo um pouco diferente: a onda "abre" na praia
+    mistura = normalizar(ronco, 0.5) + agua + espuma
+    mistura = filtro(mistura, "lowpass", 8000)
+    return normalizar(reverb(mistura, rng, segundos=1.5, mistura=0.25), 0.8)
+
+
+# ---------------------------------------------------------------- riacho
+def bolhas(n, rng, por_segundo, volume, freq=(500, 2200)):
+    """Bolhinhas de água: tons curtos que SOBEM de tom (o 'blup' de água correndo em pedras)."""
+    saida = np.zeros((n, 2), dtype=np.float32)
+    total = rng.poisson(por_segundo * n / TAXA)
+    for ini in rng.integers(0, n - TAXA // 10, total):
+        tau = rng.uniform(0.004, 0.018)
+        tam = int(tau * 6 * TAXA)
+        tt = np.arange(tam) / TAXA
+        f0 = rng.uniform(*freq)
+        f = f0 * (1 + 0.6 * tt / tt[-1])  # sobe de tom
+        som = np.sin(2 * np.pi * np.cumsum(f) / TAXA) * np.exp(-tt / tau)
+        amp = volume * rng.lognormal(0, 0.5)
+        lado = rng.uniform(0.15, 0.85)
+        saida[ini:ini + tam, 0] += som * amp * (1 - lado)
+        saida[ini:ini + tam, 1] += som * amp * lado
+    return saida
+
+
+def riacho(segundos, semente=6):
+    rng = np.random.default_rng(semente)
+    n = int(segundos * TAXA)
+    corrente = filtro(ruido_branco(n, rng), "bandpass", (250, 3500)) * \
+        ondulacao(n, rng, freq_max=1.5, minimo=0.7, maximo=1.0, canais=2) * 0.12
+    fundo = filtro(ruido_marrom(n, rng), "bandpass", (120, 500)) * 0.08
+    mistura = corrente + fundo + bolhas(n, rng, por_segundo=70, volume=0.14)
+    mistura = filtro(mistura, "lowpass", 7500)
+    return normalizar(reverb(mistura, rng, segundos=0.6, mistura=0.2), 0.8)
+
+
+# ---------------------------------------------------------------- fogueira
+def fogueira(segundos, semente=7):
+    rng = np.random.default_rng(semente)
+    n = int(segundos * TAXA)
+    # o "fôlego" do fogo: ronco grave que varia devagar
+    chama = filtro(ruido_marrom(n, rng), "bandpass", (60, 350)) * \
+        ondulacao(n, rng, freq_max=0.4, minimo=0.6, maximo=1.0)
+    chiado = filtro(ruido_branco(n, rng), "bandpass", (800, 4000)) * 0.012
+    # estalos: cliques curtos de banda larga, às vezes em rajadas (madeira estalando)
+    estalos = np.zeros((n, 2), dtype=np.float32)
+    pos = 0.0
+    while pos < segundos - 0.2:
+        rajada = rng.integers(1, 6) if rng.random() < 0.25 else 1
+        for _ in range(rajada):
+            ini = int((pos + rng.uniform(0, 0.08)) * TAXA)
+            tam = int(rng.uniform(0.002, 0.012) * TAXA)
+            if ini + tam >= n:
+                break
+            clique = rng.standard_normal(tam) * np.exp(-np.arange(tam) / (tam / 4))
+            amp, lado = 0.5 * rng.lognormal(0, 0.7), rng.uniform(0.3, 0.7)
+            estalos[ini:ini + tam, 0] += clique * amp * (1 - lado)
+            estalos[ini:ini + tam, 1] += clique * amp * lado
+        pos += rng.exponential(0.35)
+    estalos = filtro(estalos, "bandpass", (700, 9000))
+    mistura = normalizar(chama, 0.45) + chiado + normalizar(estalos, 0.55)
+    return normalizar(reverb(mistura, rng, segundos=0.4, mistura=0.12), 0.8)
+
+
+# ---------------------------------------------------------------- noite
+def grilos(n, rng, quantidade=4):
+    """Cada grilo canta em 'cri-cri': trens de 3 a 5 pulsos num tom agudo, de tempos em tempos."""
+    saida = np.zeros((n, 2), dtype=np.float32)
+    for g in range(quantidade):
+        f = rng.uniform(3800, 5200)
+        lado, distancia = rng.uniform(0.1, 0.9), rng.uniform(0.3, 1.0)
+        periodo = rng.uniform(0.55, 1.1)  # cada grilo tem o seu ritmo
+        pulsos, dur_pulso = int(rng.integers(3, 6)), rng.uniform(0.012, 0.02)
+        tt = np.arange(int(dur_pulso * TAXA)) / TAXA
+        pulso = np.sin(2 * np.pi * f * tt) * np.sin(np.pi * tt / dur_pulso) ** 2
+        t = rng.uniform(0, 1)
+        while t < n / TAXA - 0.5:
+            if rng.random() < 0.85:  # às vezes ele pula um canto
+                for k in range(pulsos):
+                    ini = int((t + k * dur_pulso * 1.8) * TAXA)
+                    fim = min(n, ini + len(pulso))
+                    amp = 0.12 * distancia
+                    saida[ini:fim, 0] += pulso[: fim - ini] * amp * (1 - lado)
+                    saida[ini:fim, 1] += pulso[: fim - ini] * amp * lado
+            t += periodo * rng.uniform(0.9, 1.1)
+    return saida
+
+
+def noite_grilos(segundos, semente=8):
+    rng = np.random.default_rng(semente)
+    n = int(segundos * TAXA)
+    brisa = vento(n, rng) * 0.25
+    return normalizar(reverb(grilos(n, rng) + brisa, rng, segundos=1.4, mistura=0.3), 0.75)
+
+
+SONS = {"chuva_fraca": chuva_fraca, "chuva_media": chuva_media, "vento_passaros": vento_passaros,
+        "vento": so_vento, "ondas_mar": ondas_mar, "riacho": riacho, "fogueira": fogueira,
+        "noite_grilos": noite_grilos}
 
 
 # ---------------------------------------------------------------- arquivos

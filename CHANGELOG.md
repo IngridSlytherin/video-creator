@@ -3,6 +3,11 @@
 Para atualizar: no painel, clique em **Atualizar agora** quando aparecer o aviso de versão nova.
 Ou, na pasta do projeto: `git pull`.
 
+## 1.22 — 03/12/2026
+- **5 sons novos** para os vídeos relaxantes: **vento** (sozinho), **ondas do mar**, **riacho**,
+  **fogueira** e **noite com grilos**, cada um com as imagens que combinam (praia, rio, fogo, céu
+  estrelado...). Também feitos por código, sem direitos autorais. Dá para misturar com os de chuva.
+
 ## 1.21 — 28/11/2026
 - **Sons relaxantes pelo painel**: em Novo vídeo, a opção **🌧️ Sons relaxantes**. Escolha os sons
   (chuva fraca, chuva, vento e pássaros; botão ▶ para ouvir), a duração (30 min a 3 horas) e clique em

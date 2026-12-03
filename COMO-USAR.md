@@ -98,7 +98,7 @@ python -I pipeline/gerar_video.py roteiros/meu-video.json
   útil para abrir no Remotion Studio).
 
 ## Vídeos de sons relaxantes (30 min a horas)
-Chuva, vento, pássaros... com imagens de natureza do Pexels. O som é **sintetizado por computador**
+Chuva, vento, pássaros, ondas do mar, riacho, fogueira, grilos... com imagens de natureza do Pexels. O som é **sintetizado por computador**
 (`pipeline/sons.py`), então não tem direitos autorais de terceiros.
 
 **Pelo painel:** Novo vídeo → **🌧️ Sons relaxantes** → marque os sons (▶ ouvir), escolha a duração

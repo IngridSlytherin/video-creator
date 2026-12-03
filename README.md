@@ -21,7 +21,7 @@ tags, thumbnail and the best time to post.
 - **Offline backup voice**: if Microsoft's voice service goes down, the video is narrated by a neural voice running on your computer
 - **Cuts from your long videos**: upload a long video of yours; it transcribes the speech locally (Whisper) and Claude picks the best 3–5 moments, which become vertical Shorts with title and captions
 - **Dub your own videos**: paste a script and your video gets voice-over and captions
-- **Relaxing sound videos** (rain, wind, birds) from 30 minutes to 3 hours, straight from the panel, with synthesized audio
+- **Relaxing sound videos** (rain, wind, birds, ocean waves, stream, campfire, crickets) from 30 minutes to 3 hours, straight from the panel, with synthesized audio
 - Videos in **English, Spanish or Portuguese**: voice, captions, script, description and the radar's country all follow the language
 - Everything in a browser panel; you just upload to YouTube
 

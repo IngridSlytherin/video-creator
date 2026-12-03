@@ -624,7 +624,9 @@ def amostra_de_voz(voz):
 
 
 # ---------------------------------------------------------------- sons relaxantes
-SONS_RELAX = {"chuva_fraca": "Chuva fraca", "chuva_media": "Chuva", "vento_passaros": "Vento e pássaros"}
+SONS_RELAX = {"chuva_fraca": "Chuva fraca", "chuva_media": "Chuva", "vento_passaros": "Vento e pássaros",
+              "vento": "Vento", "ondas_mar": "Ondas do mar", "riacho": "Riacho", "fogueira": "Fogueira",
+              "noite_grilos": "Noite com grilos"}
 DURACOES_RELAX = (30, 60, 120, 180)  # minutos
 AMOSTRAS_SONS = RAIZ / "trabalho" / "sons"
 RELAX = RAIZ / "relax"

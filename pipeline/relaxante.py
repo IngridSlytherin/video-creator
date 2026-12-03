@@ -61,6 +61,32 @@ PRESETS = {
                        "exigir": ["wind", "windy", "grass", "meadow", "tree", "trees", "forest", "bird", "birds",
                                   "field", "wheat"],
                        "evitar": ["rain", "rainy", "snow"]},
+    "vento": {"nome": "Vento", "volume": -24,
+              "buscas": ["wind grass", "trees swaying wind", "wheat field wind", "windy meadow", "tall grass wind",
+                         "clouds moving sky"],
+              "exigir": ["wind", "windy", "grass", "meadow", "field", "wheat", "tree", "trees", "clouds"],
+              "evitar": ["rain", "rainy", "snow"]},
+    "ondas_mar": {"nome": "Ondas do mar", "volume": -23,
+                  "buscas": ["ocean waves", "waves beach", "sea waves rocks", "waves crashing", "aerial ocean waves",
+                             "sunset ocean"],
+                  "exigir": ["wave", "waves", "ocean", "sea", "beach", "shore", "surf", "seashore"],
+                  "evitar": ["surfer", "surfing", "swimmer", "swimming", "bikini", "boat", "ship"]},
+    "riacho": {"nome": "Riacho", "volume": -24,
+               "buscas": ["forest stream", "creek water", "river rocks", "mountain stream", "waterfall forest",
+                          "brook water"],
+               "exigir": ["stream", "creek", "river", "brook", "waterfall", "water", "rapids"],
+               "evitar": ["boat", "kayak", "bridge", "rain", "rainy"]},
+    "fogueira": {"nome": "Fogueira", "volume": -25,
+                 "buscas": ["campfire night", "fireplace", "bonfire", "fire burning wood", "campfire flames",
+                            "fireplace logs"],
+                 "exigir": ["fire", "campfire", "bonfire", "fireplace", "flame", "flames"],
+                 "evitar": ["wildfire", "firefighter", "firefighters", "house", "building", "forest", "friends",
+                            "people", "group", "man", "woman", "couple", "person", "family"]},
+    "noite_grilos": {"nome": "Noite com grilos", "volume": -26,
+                     "buscas": ["night sky stars", "starry night", "moon night", "fireflies", "night forest",
+                                "milky way"],
+                     "exigir": ["night", "stars", "starry", "moon", "moonlight", "fireflies", "milky"],
+                     "evitar": ["city", "fire"]},
 }
 EVITAR = ["car", "cars", "traffic", "taxi", "umbrella", "road", "highway", "storm", "thunder", "lightning",
           "flood", "bus", "train", "fire", "court", "tennis", "parking", "asphalt", "sidewalk", "pavement",
@@ -78,8 +104,11 @@ def montar_roteiro(slug, lista_sons, minutos, textos):
         partes.append({"titulo": str(titulos[i]) if i < len(titulos) and titulos[i] else p["nome"],
                        "som": som, "minutos": base + (1 if i < sobra else 0), "volume": p["volume"],
                        "buscas": p["buscas"], "exigir": p["exigir"], **({"evitar": p["evitar"]} if "evitar" in p else {})})
+    # o que um dos sons procura não pode ser bloqueado no vídeo todo (ex.: "fire" na fogueira)
+    procurados = {p for som in lista_sons for p in PRESETS[som]["exigir"]}
     return {"slug": slug, "tituloTela": textos.get("tituloTela") or partes[0]["titulo"].upper(),
-            "capaParte": 0, "partes": partes, "evitar": EVITAR, "publicacao": textos["publicacao"]}
+            "capaParte": 0, "partes": partes, "evitar": [e for e in EVITAR if e not in procurados],
+            "publicacao": textos["publicacao"]}
 
 
 def ff(*args):
