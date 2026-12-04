@@ -456,13 +456,14 @@
     </div>
     <div class="pedido cartao" id="modo-codigo" hidden>
       <h2>Short de programação</h2>
-      <p class="sub">Cole um código e diga o que quer ensinar. O código é digitado na tela, a câmera dá zoom no
-        trecho, aparece a pergunta ("você sabe o que isso faz?") e vem a explicação. O Claude monta o roteiro;
-        o código fica exatamente como você colou.</p>
-      <textarea id="codigo-texto" rows="9" spellcheck="false" style="font-family:Consolas,'Cascadia Mono',monospace;font-size:14px"
-        placeholder="for (int i = 0; i &lt; 5; i++) {&#10;    System.out.println(i);&#10;}"></textarea>
-      <p class="sinais" id="codigo-conta"></p>
+      <p class="sub">O código é digitado na tela, a câmera dá zoom no trecho, aparece a pergunta ("você sabe o que
+        isso faz?") e vem a explicação. Diga só o assunto (o Claude escreve o código) ou cole o seu código.</p>
       <div class="pronto-opcoes">
+        <div><span class="rotulo">Como começar</span>
+          <div class="formatos" role="radiogroup">
+            <label><input type="radio" name="codigo-modo" value="assunto" checked> ✍️ Só o assunto (o Claude escreve o código)</label>
+            <label><input type="radio" name="codigo-modo" value="codigo"> 📋 Tenho o código</label>
+          </div></div>
         <div><span class="rotulo">Linguagem</span>
           <div class="formatos" role="radiogroup">
             <label><input type="radio" name="codigo-ling" value="java" checked> Java</label>
@@ -472,15 +473,25 @@
             <label><input type="radio" name="codigo-ling" value="c"> C</label>
             <label><input type="radio" name="codigo-ling" value="outra"> Outra</label>
           </div></div>
-        <div><span class="rotulo">O que você quer ensinar?</span>
-          <input type="text" id="codigo-conceito" maxlength="300" placeholder="Ex.: o que o i++ faz no for; a diferença entre == e equals"></div>
+        <div><span class="rotulo" id="codigo-conceito-rotulo">Sobre o que é o vídeo?</span>
+          <input type="text" id="codigo-conceito" maxlength="300" placeholder="Ex.: fale sobre if/else">
+          <div style="display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap">
+            <button type="button" class="leve" id="codigo-sugerir">💡 Sugerir assuntos</button>
+            <span class="sinais">O Claude sugere 6 ideias para a linguagem escolhida, sem repetir as que você já fez.</span>
+          </div>
+          <div id="codigo-ideias" class="angulos" style="margin-top:12px"></div></div>
+        <div id="codigo-colar" hidden><span class="rotulo">Seu código</span>
+          <textarea id="codigo-texto" rows="9" spellcheck="false" style="font-family:Consolas,'Cascadia Mono',monospace;font-size:14px"
+            placeholder="for (int i = 0; i &lt; 5; i++) {&#10;    System.out.println(i);&#10;}"></textarea>
+          <p class="sinais" id="codigo-conta"></p></div>
         <div><span class="rotulo">Voz da narração</span>
           <div class="formatos" role="radiogroup" id="codigo-vozes"></div></div>
         <div><span class="rotulo">Nome do canal (aparece no topo do vídeo)</span>
           <input type="text" id="codigo-marca" maxlength="40" placeholder="Ex.: Código em 1 Minuto (deixe vazio para não mostrar)"></div>
       </div>
       <div class="linha-pedido">
-        <span class="sinais">Short em pé (9:16), uns 2 a 4 minutos para ficar pronto. Vídeo longo: em breve.</span>
+        <span class="sinais">Short em pé (9:16), uns 2 a 4 minutos para ficar pronto. Em Python, o app roda o código e
+          confere a saída antes de gravar. Vídeo longo: em breve.</span>
         <button class="destaque" id="codigo-criar">Criar vídeo</button>
       </div>
     </div>
@@ -869,15 +880,47 @@ function contarCodigo() {
 $("#codigo-texto").addEventListener("input", contarCodigo);
 $("#codigo-criar").onclick = () => {
   const codigo = $("#codigo-texto").value;
-  if (codigo.trim().length < 10) { $("#codigo-texto").focus(); avisar("Cole o código."); return; }
+  if (modoCodigo() === "codigo" && codigo.trim().length < 10) { $("#codigo-texto").focus(); avisar("Cole o código."); return; }
   const conceito = $("#codigo-conceito").value.trim();
   if (!conceito) { $("#codigo-conceito").focus(); avisar("Diga o que você quer ensinar com esse código."); return; }
   const marca = $("#codigo-marca").value.trim();
   try { localStorage.setItem("marcaCodigo", marca); } catch {}
   const voz = (document.querySelector('input[name="codigo-voz"]:checked') || {}).value;
   const linguagem = document.querySelector('input[name="codigo-ling"]:checked').value;
-  iniciar("/api/codigo", { codigo, conceito, linguagem, voz, marca });
+  iniciar("/api/codigo", { modo: modoCodigo(), codigo, conceito, linguagem, voz, marca });
 };
+function modoCodigo() { return document.querySelector('input[name="codigo-modo"]:checked').value; }
+function mostrarModoCodigo() {
+  const colar = modoCodigo() === "codigo";
+  $("#codigo-colar").hidden = !colar;
+  $("#codigo-conceito-rotulo").textContent = colar ? "O que você quer ensinar com esse código?" : "Sobre o que é o vídeo?";
+  $("#codigo-conceito").placeholder = colar ? "Ex.: o que o i++ faz no for; a diferença entre == e equals" : "Ex.: fale sobre if/else";
+}
+document.querySelectorAll('input[name="codigo-modo"]').forEach(r => r.onchange = mostrarModoCodigo);
+$("#codigo-sugerir").onclick = () => {
+  const linguagem = document.querySelector('input[name="codigo-ling"]:checked').value;
+  iniciar("/api/codigo-ideias", { linguagem, marca: $("#codigo-marca").value.trim(), pedido: $("#codigo-conceito").value.trim() });
+};
+function desenharIdeiasCodigo(dados) {
+  const el = $("#codigo-ideias");
+  const ideias = (dados && dados.ideias) || [];
+  el.innerHTML = ideias.map((i, k) => `
+    <div class="angulo cartao">
+      <div><span class="selo ${i.nivel === "pegadinha" ? "longo" : ""}">${esc(i.nivel || "básico")}</span></div>
+      <h3>${esc(i.titulo || i.assunto)}</h3>
+      <p>${esc(i.assunto)}</p>
+      <p class="porque">${esc(i.porque || "")}</p>
+      <button type="button" data-ideia-codigo="${k}">Usar este</button>
+    </div>`).join("");
+  el.querySelectorAll("[data-ideia-codigo]").forEach(b => b.onclick = () => {
+    const i = ideias[+b.dataset.ideiaCodigo];
+    document.querySelector('input[name="codigo-modo"][value="assunto"]').checked = true;
+    mostrarModoCodigo();
+    $("#codigo-conceito").value = i.assunto + (i.titulo ? ` (título: ${i.titulo})` : "");
+    $("#codigo-conceito").scrollIntoView({ block: "center", behavior: "smooth" });
+    avisar("Assunto escolhido. Confira a voz e clique em Criar vídeo.", 4000);
+  });
+}
 
 $("#relax-criar").onclick = () => {
   const sons = [...$("#relax-sons").querySelectorAll("input:checked")].map(i => i.value);
@@ -1592,6 +1635,7 @@ const ETAPAS = {
   pronto: ["Lendo o que funciona no canal", "Escrevendo o roteiro", "Pronto"],
   relaxtextos: ["Escrevendo título e descrição", "Pronto"],
   codigotextos: ["Escrevendo o roteiro", "Pronto"],
+  codigoideias: ["Pensando em assuntos", "Pronto"],
   codigo: ["Gravando a narração", "Preparando a montagem", "Montando o vídeo", "Finalizando o arquivo", "Pronto"],
   relax: ["Criando o som", "Baixando as imagens", "Preparando as imagens", "Montando o vídeo", "Juntando imagem e som", "Pronto"],
   cortes: ["Preparando o vídeo", "Transcrevendo a fala", "Escolhendo os melhores momentos", "Pronto"],
@@ -1610,12 +1654,13 @@ const NOMES_TAREFA = {
   pronto: () => "Preparando o seu roteiro",
   relaxtextos: t => `Sons relaxantes (${t.alvo})`,
   codigotextos: t => `Vídeo de código: ${t.alvo}`,
+  codigoideias: t => `Sugestões de assuntos (${t.alvo})`,
   codigo: t => `Vídeo de código: ${t.alvo}`,
   relax: t => `Sons relaxantes: ${t.alvo}`,
   cortes: () => "Procurando os melhores momentos",
   cortar: () => "Criando os Shorts dos cortes",
 };
-const DICA_TEMPO = { cortes: "a transcrição leva ~1/3 do tempo do vídeo", cortar: "uns 2 a 4 min por corte", pronto: "1 a 2 min; depois o vídeo começa sozinho", relaxtextos: "uns 30 s; depois o vídeo começa sozinho", codigotextos: "uns 30 a 60 s; depois o vídeo começa sozinho", codigo: "uns 2 a 3 min", relax: "uns 20 a 40 min", ideias: "costuma levar 30 s", roteiro: "costuma levar 1 a 3 min", temas: "costuma levar 2 a 4 min" };
+const DICA_TEMPO = { cortes: "a transcrição leva ~1/3 do tempo do vídeo", cortar: "uns 2 a 4 min por corte", pronto: "1 a 2 min; depois o vídeo começa sozinho", relaxtextos: "uns 30 s; depois o vídeo começa sozinho", codigotextos: "uns 30 a 60 s; depois o vídeo começa sozinho", codigoideias: "uns 20 s", codigo: "uns 2 a 3 min", relax: "uns 20 a 40 min", ideias: "costuma levar 30 s", roteiro: "costuma levar 1 a 3 min", temas: "costuma levar 2 a 4 min" };
 
 async function iniciar(caminho, corpo) {
   try { await api(caminho, corpo); }
@@ -1661,6 +1706,7 @@ function desenharTarefa() {
   $("#pronto-criar").disabled = t.rodando || estado.claude !== true;
   $("#relax-criar").disabled = t.rodando || estado.claude !== true;
   $("#codigo-criar").disabled = t.rodando || estado.claude !== true;
+  $("#codigo-sugerir").disabled = t.rodando || estado.claude !== true;
   $("#corte-analisar").disabled = t.rodando || !corteArquivo;
   document.querySelectorAll("#cortes-criar").forEach(b => b.disabled = t.rodando);
   $("#tarefa-avisos").innerHTML = (t.avisos || []).length
@@ -1704,6 +1750,13 @@ async function acompanhar() {
     tarefaFechada = true;
     desenharTarefa();
     mostrarPrevia(resultado.slug);
+  }
+  if (tipo === "codigoideias" && resultado) {
+    desenharIdeiasCodigo(resultado);
+    tarefaFechada = true; desenharTarefa();
+    irPara("novo");
+    document.querySelector('input[name="modo"][value="codigo"]').checked = true; mostrarModo("codigo");
+    $("#codigo-ideias").scrollIntoView({ block: "start", behavior: "smooth" });
   }
   if (tipo === "gerar" || tipo === "relax" || tipo === "codigo") avisar("Vídeo pronto! Veja na aba Vídeos prontos.", 5000);
   if (tipo === "cortes") { tarefaFechada = true; desenharTarefa(); irPara("cortes"); carregarCortes(estado.tarefa.alvo); }

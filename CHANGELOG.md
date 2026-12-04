@@ -3,6 +3,15 @@
 Para atualizar: no painel, clique em **Atualizar agora** quando aparecer o aviso de versão nova.
 Ou, na pasta do projeto: `git pull`.
 
+## 1.24 — 04/12/2026
+- **Vídeo de código sem colar código**: escolha "✍️ Só o assunto" e escreva, por exemplo, "fale sobre
+  if/else": o Claude escreve um código curto e correto para o assunto e monta o vídeo.
+- **💡 Sugerir assuntos**: o Claude sugere 6 ideias para a linguagem escolhida (4 conceitos básicos e 2
+  "pegadinhas" que até quem programa erra), sem repetir os vídeos que você já fez. "Usar este" preenche o
+  assunto.
+- Em **Python**, o app roda o código antes de gravar: se der erro, avisa; o terminal do vídeo mostra a
+  saída de verdade.
+
 ## 1.23 — 04/12/2026
 - **💻 Vídeo de código** (Novo vídeo): cole um código (Java, Python, JavaScript, C#, C...), diga o que quer
   ensinar e receba um Short de programação: o código é digitado num editor na tela, a câmera dá zoom no

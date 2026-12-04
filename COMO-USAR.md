@@ -98,7 +98,8 @@ python -I pipeline/gerar_video.py roteiros/meu-video.json
   útil para abrir no Remotion Studio).
 
 ## Vídeos de programação (Shorts)
-Novo vídeo → **💻 Vídeo de código**: cole o código (até 25 linhas; linhas de até ~45 caracteres ficam
+Novo vídeo → **💻 Vídeo de código**. Dois jeitos: **✍️ Só o assunto** (escreva "fale sobre if/else" e o Claude escreve o código) ou **📋 Tenho o código**. **💡 Sugerir assuntos** dá 6 ideias para a linguagem escolhida, sem repetir as já feitas. Em Python, o app roda o código e confere a saída antes de gravar.
+No modo "Tenho o código": cole o código (até 25 linhas; linhas de até ~45 caracteres ficam
 maiores no celular), escolha a linguagem e diga o que quer ensinar. O Claude escreve o roteiro (o que
 digitar, onde dar zoom, a pergunta, a explicação, a saída do terminal) e o vídeo sai sozinho. O roteiro
 fica em `codigo/` e o vídeo em `saida/`. O nome do canal que aparece no topo do vídeo fica no próprio
