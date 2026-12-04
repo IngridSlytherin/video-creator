@@ -3,6 +3,15 @@
 Para atualizar: no painel, clique em **Atualizar agora** quando aparecer o aviso de versão nova.
 Ou, na pasta do projeto: `git pull`.
 
+## 1.23 — 04/12/2026
+- **💻 Vídeo de código** (Novo vídeo): cole um código (Java, Python, JavaScript, C#, C...), diga o que quer
+  ensinar e receba um Short de programação: o código é digitado num editor na tela, a câmera dá zoom no
+  trecho, aparece a pergunta ("O que o enumerate faz?") com um tempo para pensar, vem a explicação com um
+  rótulo e, quando o programa imprime algo, o terminal mostra a saída. O Claude monta o roteiro; o código
+  fica exatamente como você colou (se ele achar um erro, avisa em vez de corrigir).
+- Pelo terminal: `python -I pipeline/gerar_codigo.py exemplos/codigo-exemplo.json`.
+- Correção: um símbolo na saída do Remotion podia parar o vídeo no meio quando o app era atualizado.
+
 ## 1.22 — 03/12/2026
 - **5 sons novos** para os vídeos relaxantes: **vento** (sozinho), **ondas do mar**, **riacho**,
   **fogueira** e **noite com grilos**, cada um com as imagens que combinam (praia, rio, fogo, céu

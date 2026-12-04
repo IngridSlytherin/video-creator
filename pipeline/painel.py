@@ -185,7 +185,7 @@ class Tarefa:
     def _rodar(self, comando, entrada):
         env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
         env.pop("CLAUDECODE", None)
-        claude = self.tipo in ("ideias", "roteiro", "temas", "pronto", "relaxtextos")
+        claude = self.tipo in ("ideias", "roteiro", "temas", "pronto", "relaxtextos", "codigotextos")
         try:
             proc = subprocess.Popen(
                 comando, cwd=RAIZ, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -746,6 +746,100 @@ def amostra_de_som(som):
     return arq if arq.exists() else None
 
 
+# ---------------------------------------------------------------- vídeo de código
+CODIGOS = RAIZ / "codigo"  # roteiros dos vídeos de programação (fora de roteiros/, que é do canal principal)
+LINGUAGENS = {"java": ("Java", "Main.java"), "python": ("Python", "main.py"),
+              "javascript": ("JavaScript", "main.js"), "csharp": ("C#", "Program.cs"), "c": ("C", "main.c"),
+              "outra": ("", "codigo.txt")}
+
+PROMPT_CODIGO = """Você escreve roteiros de Shorts de programação para {canal} (em português do Brasil).
+Estilo do canal: um trecho de código na tela, zoom no detalhe, a pergunta "você sabe o que isso faz?",
+pausa para pensar e a explicação simples. Público: iniciantes.
+
+Código da pessoa ({linguagem}), com o número de cada linha:
+====
+{codigo_numerado}
+====
+O que ela quer ensinar: {conceito}
+
+Leia exemplos/codigo-exemplo.json e responda com um roteiro na MESMA estrutura ("segmentos" com "texto" e
+"acoes"), em JSON, sem o campo "codigo" (o app usa o código da pessoa exatamente como está).
+Regras:
+1. 5 a 7 segmentos, 25 a 45 s de fala no total. Frases curtas e naturais, como alguém explicando para um amigo.
+2. Ordem: (a) gancho curto + "digitar"; (b) "foco" no trecho do conceito; (c) a pergunta, com uma ação
+   "pergunta" (texto curto, até ~30 caracteres) e "pausaDepois": true; (d) a explicação, com um "rotulo"
+   (até ~18 caracteres, ex.: "i = i + 1") no mesmo trecho; (e) um exemplo do que acontece (pode usar
+   outro "foco" e, se o programa imprime algo, "saida"); (f) "geral" + "fim" com uma chamada curta para
+   seguir o canal.
+3. "linha" começa em 1, e "trecho" precisa ser um pedaço EXATO daquela linha (copie os caracteres).
+4. Na fala ("texto"), escreva os símbolos como se fala: "i mais mais", "menor que", "igual igual",
+   "ponto", "abre parênteses"; nada de símbolo de código na fala.
+5. "saida" só se você tiver certeza da saída exata do programa; cada item de "linhas" é uma linha impressa
+   (até 8). Se o programa não imprime nada, não use "saida".
+6. Se o código tiver erro (não compila, ou não faz o que a pessoa disse), NÃO corrija: anote em "avisos"
+   (frases curtas em português) e escreva o roteiro mesmo assim.
+7. Nada de emoji nos textos da tela ("pergunta", "rotulo", "fim"); emoji só no título da publicação.
+   "tituloTela": linguagem e assunto em MAIÚSCULAS (ex.: "JAVA · LAÇO FOR"). "arquivo": um nome de arquivo
+   que combine com o código (ex.: "Contador.java").
+8. "publicacao": "titulo" (até 70 caracteres, em forma de pergunta, com 1 emoji), "descricao" (2 a 3 frases
+   explicando o conceito) e "hashtags" (5 a 8, sem #, de programação e da linguagem).
+9. "slug": curto, minúsculas, sem acento, com hífens.
+Responda SOMENTE com o JSON: {{"slug": "...", "tituloTela": "...", "arquivo": "...", "segmentos": [...],
+"publicacao": {{...}}, "avisos": ["..."]}}"""
+
+
+def ao_terminar_codigo(codigo, linguagem, voz, marca):
+    """Confere o roteiro do Claude (cada destaque precisa existir no código) e já encadeia o vídeo."""
+    def tratar(resposta):
+        r = extrair_json(resposta)
+        segmentos = [s for s in (r.get("segmentos") or []) if isinstance(s, dict) and str(s.get("texto", "")).strip()]
+        pub = r.get("publicacao") or {}
+        if len(segmentos) < 3 or not pub.get("titulo"):
+            raise ValueError("o roteiro veio incompleto")
+        linhas = codigo.split("\n")
+        avisos = [str(a)[:300] for a in (r.get("avisos") or []) if str(a).strip()][:6]
+        for s in segmentos:
+            boas = []
+            for a in s.get("acoes") or []:
+                if not isinstance(a, dict) or a.get("tipo") not in (
+                        "digitar", "foco", "pergunta", "rotulo", "saida", "geral", "fim"):
+                    continue
+                if a["tipo"] in ("foco", "rotulo"):
+                    trecho = str(a.get("trecho") or "")
+                    n = int(a.get("linha") or 0)
+                    if not (1 <= n <= len(linhas) and trecho and trecho in linhas[n - 1]):
+                        # a linha veio errada: procura o trecho no código todo
+                        achou = next((i + 1 for i, l in enumerate(linhas) if trecho and trecho in l), None)
+                        if not achou:
+                            continue
+                        a["linha"] = achou
+                boas.append(a)
+            s["acoes"] = boas
+            for a in boas:  # emoji na tela do código sai como contorno (a fonte do vídeo não tem cor)
+                if isinstance(a.get("texto"), str):
+                    a["texto"] = re.sub(r"[🀀-🫿☀-➿️]", "", a["texto"]).strip()
+        if not any(a["tipo"] == "digitar" for s in segmentos for a in s["acoes"]):
+            segmentos[0]["acoes"].insert(0, {"tipo": "digitar"})
+        nome, arquivo = LINGUAGENS.get(linguagem, LINGUAGENS["outra"])
+        slug = re.sub(r"[^a-z0-9-]", "", gv_hashtag_slug(str(r.get("slug") or pub["titulo"])))[:50].strip("-") or "codigo"
+        base, k = slug, 2
+        while (SAIDA / slug).exists() or (CODIGOS / f"{slug}.json").exists():
+            slug, k = f"{base}-{k}", k + 1
+        roteiro = {
+            "slug": slug, "formato": "short", "linguagem": linguagem, "voz": voz,
+            "arquivo": str(r.get("arquivo") or arquivo)[:40], "tituloTela": str(r.get("tituloTela") or nome.upper())[:40],
+            "marca": marca.upper(), "codigo": codigo, "segmentos": segmentos,
+            "publicacao": {"titulo": str(pub["titulo"])[:100], "descricao": str(pub.get("descricao", ""))[:1500],
+                           "hashtags": [str(h) for h in (pub.get("hashtags") or [])][:10]},
+            "avisos": avisos,
+        }
+        CODIGOS.mkdir(exist_ok=True)
+        (CODIGOS / f"{slug}.json").write_text(json.dumps(roteiro, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        cmd = [sys.executable, "-I", "-u", "pipeline/gerar_codigo.py", f"codigo/{slug}.json"]
+        return {"slug": slug, "avisos": avisos, "seguir": {"tipo": "codigo", "alvo": slug, "comando": cmd}}
+    return tratar
+
+
 def texto_roteiro(r):
     """Narração em texto corrido, para revisar antes de gerar o vídeo."""
     if r.get("capitulos"):
@@ -1289,6 +1383,32 @@ class Painel(BaseHTTPRequestHandler):
             (CORTES / slug / "montar.json").write_text(json.dumps(
                 {"cortes": escolhidos, "legendas": bool(dados.get("legendas", True))}, ensure_ascii=False), encoding="utf-8")
             ok = TAREFA.iniciar("cortar", slug, py + ["pipeline/cortes.py", "montar", slug], total_videos=len(escolhidos))
+            return self.responder({"ok": ok}) if ok else self.erro("já tem uma tarefa rodando", 409)
+
+        if caminho == "/api/codigo":
+            codigo = str(dados.get("codigo", "")).replace("\r\n", "\n").replace("\t", "    ").strip("\n")
+            linhas = codigo.split("\n")
+            if len(codigo.strip()) < 10:
+                return self.erro("cole o código (pelo menos uma linha)")
+            if len(linhas) > 25:
+                return self.erro("para um Short, use até 25 linhas de código (só o trecho que interessa)")
+            if max(len(l) for l in linhas) > 80:
+                return self.erro("uma linha passou de 80 caracteres; quebre a linha para caber na tela do celular")
+            conceito = str(dados.get("conceito", "")).strip()[:300]
+            if not conceito:
+                return self.erro("diga o que você quer ensinar com esse código")
+            linguagem = dados.get("linguagem") if dados.get("linguagem") in LINGUAGENS else "outra"
+            vozes = vozes_do_canal()[0]
+            voz = dados.get("voz") if dados.get("voz") in {v["id"] for v in vozes} else vozes[0]["id"]
+            marca = str(dados.get("marca", "")).strip()[:40]  # vazio: o vídeo sai sem nome no topo
+            cmd = comando_claude(["Read"])
+            if not cmd:
+                return self.erro("não achei o Claude Code neste computador", 500)
+            numerado = "\n".join(f"{i + 1:>2} | {l}" for i, l in enumerate(linhas))
+            prompt = PROMPT_CODIGO.format(canal=f'o canal "{marca}"' if marca else "um canal do YouTube", linguagem=LINGUAGENS[linguagem][0] or "linguagem livre",
+                                          codigo_numerado=numerado, conceito=conceito)
+            ok = TAREFA.iniciar("codigotextos", conceito[:60], cmd, entrada=prompt,
+                                ao_terminar=ao_terminar_codigo(codigo, linguagem, voz, marca))
             return self.responder({"ok": ok}) if ok else self.erro("já tem uma tarefa rodando", 409)
 
         if caminho == "/api/relax":

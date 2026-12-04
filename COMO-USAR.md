@@ -97,6 +97,13 @@ python -I pipeline/gerar_video.py roteiros/meu-video.json
 - Opções: `--sem-shorts` (só o longo) e `--manter-clipes` (não apaga os clipes baixados,
   útil para abrir no Remotion Studio).
 
+## Vídeos de programação (Shorts)
+Novo vídeo → **💻 Vídeo de código**: cole o código (até 25 linhas; linhas de até ~45 caracteres ficam
+maiores no celular), escolha a linguagem e diga o que quer ensinar. O Claude escreve o roteiro (o que
+digitar, onde dar zoom, a pergunta, a explicação, a saída do terminal) e o vídeo sai sozinho. O roteiro
+fica em `codigo/` e o vídeo em `saida/`. O nome do canal que aparece no topo do vídeo fica no próprio
+formulário. Modelo de roteiro: `exemplos/codigo-exemplo.json`.
+
 ## Vídeos de sons relaxantes (30 min a horas)
 Chuva, vento, pássaros, ondas do mar, riacho, fogueira, grilos... com imagens de natureza do Pexels. O som é **sintetizado por computador**
 (`pipeline/sons.py`), então não tem direitos autorais de terceiros.

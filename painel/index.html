@@ -452,6 +452,37 @@
       <label><input type="radio" name="modo" value="ideias" checked> 💡 Pedir ideias ao Claude</label>
       <label><input type="radio" name="modo" value="pronto"> 📋 Já tenho o roteiro</label>
       <label><input type="radio" name="modo" value="relax"> 🌧️ Sons relaxantes</label>
+      <label><input type="radio" name="modo" value="codigo"> 💻 Vídeo de código</label>
+    </div>
+    <div class="pedido cartao" id="modo-codigo" hidden>
+      <h2>Short de programação</h2>
+      <p class="sub">Cole um código e diga o que quer ensinar. O código é digitado na tela, a câmera dá zoom no
+        trecho, aparece a pergunta ("você sabe o que isso faz?") e vem a explicação. O Claude monta o roteiro;
+        o código fica exatamente como você colou.</p>
+      <textarea id="codigo-texto" rows="9" spellcheck="false" style="font-family:Consolas,'Cascadia Mono',monospace;font-size:14px"
+        placeholder="for (int i = 0; i &lt; 5; i++) {&#10;    System.out.println(i);&#10;}"></textarea>
+      <p class="sinais" id="codigo-conta"></p>
+      <div class="pronto-opcoes">
+        <div><span class="rotulo">Linguagem</span>
+          <div class="formatos" role="radiogroup">
+            <label><input type="radio" name="codigo-ling" value="java" checked> Java</label>
+            <label><input type="radio" name="codigo-ling" value="python"> Python</label>
+            <label><input type="radio" name="codigo-ling" value="javascript"> JavaScript</label>
+            <label><input type="radio" name="codigo-ling" value="csharp"> C#</label>
+            <label><input type="radio" name="codigo-ling" value="c"> C</label>
+            <label><input type="radio" name="codigo-ling" value="outra"> Outra</label>
+          </div></div>
+        <div><span class="rotulo">O que você quer ensinar?</span>
+          <input type="text" id="codigo-conceito" maxlength="300" placeholder="Ex.: o que o i++ faz no for; a diferença entre == e equals"></div>
+        <div><span class="rotulo">Voz da narração</span>
+          <div class="formatos" role="radiogroup" id="codigo-vozes"></div></div>
+        <div><span class="rotulo">Nome do canal (aparece no topo do vídeo)</span>
+          <input type="text" id="codigo-marca" maxlength="40" placeholder="Ex.: Código em 1 Minuto (deixe vazio para não mostrar)"></div>
+      </div>
+      <div class="linha-pedido">
+        <span class="sinais">Short em pé (9:16), uns 2 a 4 minutos para ficar pronto. Vídeo longo: em breve.</span>
+        <button class="destaque" id="codigo-criar">Criar vídeo</button>
+      </div>
     </div>
     <div class="pedido cartao" id="modo-relax" hidden>
       <h2>Vídeo longo de sons relaxantes</h2>
@@ -801,10 +832,11 @@ function salvarModo(v) { try { localStorage.setItem("modoNovo", v); } catch {} }
 function mostrarModo(modo) {
   $("#modo-pronto").hidden = modo !== "pronto";
   $("#modo-relax").hidden = modo !== "relax";
-  $("#modo-ideias").hidden = modo === "pronto" || modo === "relax";
+  $("#modo-codigo").hidden = modo !== "codigo";
+  $("#modo-ideias").hidden = ["pronto", "relax", "codigo"].includes(modo);
 }
 document.querySelectorAll('input[name="modo"]').forEach(r => r.onchange = () => { salvarModo(r.value); mostrarModo(r.value); });
-if (["pronto", "relax"].includes(lerModo())) {
+if (["pronto", "relax", "codigo"].includes(lerModo())) {
   document.querySelector(`input[name="modo"][value="${lerModo()}"]`).checked = true;
   mostrarModo(lerModo());
 }
@@ -820,6 +852,33 @@ $("#relax-sons").querySelectorAll("[data-som]").forEach(b => b.onclick = e => {
   audio.onerror = () => { b.textContent = texto; avisar("Não consegui preparar a amostra agora.", 4000); };
   audio.play().catch(() => {});
 });
+// ---------- novo vídeo: código
+try { const m = localStorage.getItem("marcaCodigo"); if (m) $("#codigo-marca").value = m; } catch {}
+function contarCodigo() {
+  const linhas = $("#codigo-texto").value.replace(/\s+$/, "").split("\n");
+  const el = $("#codigo-conta");
+  if (!$("#codigo-texto").value.trim()) { el.textContent = ""; el.classList.remove("alerta"); return; }
+  const maior = Math.max(...linhas.map(l => l.replace(/\t/g, "    ").length));
+  let dica = "";
+  if (linhas.length > 25) dica = " · Para um Short, use até 25 linhas (só o trecho que interessa).";
+  else if (maior > 80) dica = " · Uma linha passa de 80 caracteres: quebre para caber no celular.";
+  else if (maior > 50) dica = " · Linhas compridas deixam a letra menor no celular; até ~45 caracteres fica ótimo.";
+  el.textContent = `${linhas.length} linhas · a maior tem ${maior} caracteres${dica}`;
+  el.classList.toggle("alerta", !!dica);
+}
+$("#codigo-texto").addEventListener("input", contarCodigo);
+$("#codigo-criar").onclick = () => {
+  const codigo = $("#codigo-texto").value;
+  if (codigo.trim().length < 10) { $("#codigo-texto").focus(); avisar("Cole o código."); return; }
+  const conceito = $("#codigo-conceito").value.trim();
+  if (!conceito) { $("#codigo-conceito").focus(); avisar("Diga o que você quer ensinar com esse código."); return; }
+  const marca = $("#codigo-marca").value.trim();
+  try { localStorage.setItem("marcaCodigo", marca); } catch {}
+  const voz = (document.querySelector('input[name="codigo-voz"]:checked') || {}).value;
+  const linguagem = document.querySelector('input[name="codigo-ling"]:checked').value;
+  iniciar("/api/codigo", { codigo, conceito, linguagem, voz, marca });
+};
+
 $("#relax-criar").onclick = () => {
   const sons = [...$("#relax-sons").querySelectorAll("input:checked")].map(i => i.value);
   const minutos = +document.querySelector('input[name="relax-min"]:checked').value;
@@ -833,11 +892,14 @@ function desenharVozes() {
   if (chave === vozesDesenhadas) return;
   vozesDesenhadas = chave;
   const padrao = vozes.some(v => v.id === (estado.canal || {}).voz) ? estado.canal.voz : (vozes[0] || {}).id;
-  $("#pronto-vozes").innerHTML = vozes.map(v => `
-    <label class="voz-op"><input type="radio" name="pronto-voz" value="${esc(v.id)}" ${v.id === padrao ? "checked" : ""}>
+  // a mesma lista de vozes em "Já tenho o roteiro" e em "Vídeo de código"
+  [["#pronto-vozes", "pronto-voz"], ["#codigo-vozes", "codigo-voz"]].forEach(([alvo, nome]) => {
+    $(alvo).innerHTML = vozes.map(v => `
+    <label class="voz-op"><input type="radio" name="${nome}" value="${esc(v.id)}" ${v.id === padrao ? "checked" : ""}>
       ${esc(v.nome)} <small>(${esc(v.tipo)})</small>
       <button type="button" class="leve pequeno ouvir" data-ouvir="${esc(v.id)}">▶ ouvir</button></label>`).join("");
-  $("#pronto-vozes").querySelectorAll("[data-ouvir]").forEach(b => b.onclick = e => {
+  });
+  document.querySelectorAll("#pronto-vozes [data-ouvir], #codigo-vozes [data-ouvir]").forEach(b => b.onclick = e => {
     e.preventDefault();
     b.closest("label").querySelector("input").checked = true;
     const texto = b.textContent;
@@ -1529,6 +1591,8 @@ const ETAPAS = {
   roteiro: ["Lendo o que funciona no canal", "Conferindo os fatos", "Escrevendo o roteiro", "Pronto"],
   pronto: ["Lendo o que funciona no canal", "Escrevendo o roteiro", "Pronto"],
   relaxtextos: ["Escrevendo título e descrição", "Pronto"],
+  codigotextos: ["Escrevendo o roteiro", "Pronto"],
+  codigo: ["Gravando a narração", "Preparando a montagem", "Montando o vídeo", "Finalizando o arquivo", "Pronto"],
   relax: ["Criando o som", "Baixando as imagens", "Preparando as imagens", "Montando o vídeo", "Juntando imagem e som", "Pronto"],
   cortes: ["Preparando o vídeo", "Transcrevendo a fala", "Escolhendo os melhores momentos", "Pronto"],
   cortar: ["Cortando o trecho", "Preparando a montagem", "Montando o vídeo", "Finalizando o arquivo", "Pronto"],
@@ -1545,11 +1609,13 @@ const NOMES_TAREFA = {
   roteiro: t => `Roteiro: ${t.alvo}`,
   pronto: () => "Preparando o seu roteiro",
   relaxtextos: t => `Sons relaxantes (${t.alvo})`,
+  codigotextos: t => `Vídeo de código: ${t.alvo}`,
+  codigo: t => `Vídeo de código: ${t.alvo}`,
   relax: t => `Sons relaxantes: ${t.alvo}`,
   cortes: () => "Procurando os melhores momentos",
   cortar: () => "Criando os Shorts dos cortes",
 };
-const DICA_TEMPO = { cortes: "a transcrição leva ~1/3 do tempo do vídeo", cortar: "uns 2 a 4 min por corte", pronto: "1 a 2 min; depois o vídeo começa sozinho", relaxtextos: "uns 30 s; depois o vídeo começa sozinho", relax: "uns 20 a 40 min", ideias: "costuma levar 30 s", roteiro: "costuma levar 1 a 3 min", temas: "costuma levar 2 a 4 min" };
+const DICA_TEMPO = { cortes: "a transcrição leva ~1/3 do tempo do vídeo", cortar: "uns 2 a 4 min por corte", pronto: "1 a 2 min; depois o vídeo começa sozinho", relaxtextos: "uns 30 s; depois o vídeo começa sozinho", codigotextos: "uns 30 a 60 s; depois o vídeo começa sozinho", codigo: "uns 2 a 3 min", relax: "uns 20 a 40 min", ideias: "costuma levar 30 s", roteiro: "costuma levar 1 a 3 min", temas: "costuma levar 2 a 4 min" };
 
 async function iniciar(caminho, corpo) {
   try { await api(caminho, corpo); }
@@ -1594,10 +1660,12 @@ function desenharTarefa() {
   document.querySelectorAll("[data-angulo], #gerar-previa").forEach(b => b.disabled = t.rodando);
   $("#pronto-criar").disabled = t.rodando || estado.claude !== true;
   $("#relax-criar").disabled = t.rodando || estado.claude !== true;
+  $("#codigo-criar").disabled = t.rodando || estado.claude !== true;
   $("#corte-analisar").disabled = t.rodando || !corteArquivo;
   document.querySelectorAll("#cortes-criar").forEach(b => b.disabled = t.rodando);
   $("#tarefa-avisos").innerHTML = (t.avisos || []).length
     ? (t.tipo === "relax" ? "<strong>🌧️ O que o Claude escolheu</strong>"
+       : t.tipo === "codigo" ? "<strong>⚠️ Pontos para conferir no seu código</strong> (o vídeo usa o código como está):"
        : "<strong>⚠️ Pontos para conferir no seu texto</strong> (o vídeo usa o texto como está):") +
       `<ul>${t.avisos.map(a => `<li>${esc(a)}</li>`).join("")}</ul>`
     : "";
@@ -1637,7 +1705,7 @@ async function acompanhar() {
     desenharTarefa();
     mostrarPrevia(resultado.slug);
   }
-  if (tipo === "gerar" || tipo === "relax") avisar("Vídeo pronto! Veja na aba Vídeos prontos.", 5000);
+  if (tipo === "gerar" || tipo === "relax" || tipo === "codigo") avisar("Vídeo pronto! Veja na aba Vídeos prontos.", 5000);
   if (tipo === "cortes") { tarefaFechada = true; desenharTarefa(); irPara("cortes"); carregarCortes(estado.tarefa.alvo); }
   if (tipo === "cortar") { avisar("Shorts prontos! Veja na aba Vídeos prontos.", 5000); irPara("videos"); }
   if (tipo === "dublar") {

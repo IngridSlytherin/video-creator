@@ -1,0 +1,44 @@
+{
+  "slug": "teste-codigo-java-for",
+  "formato": "short",
+  "linguagem": "java",
+  "arquivo": "Contador.java",
+  "tituloTela": "JAVA · LAÇO FOR",
+  "marca": "CÓDIGO EM 1 MINUTO",
+  "codigo": "public class Contador {\n    public static void main(String[] args) {\n        for (int i = 0; i < 5; i++) {\n            System.out.println(i);\n        }\n    }\n}",
+  "segmentos": [
+    {
+      "texto": "Esse código em Java tem um detalhe que muita gente usa sem entender.",
+      "acoes": [{"tipo": "digitar"}]
+    },
+    {
+      "texto": "Olha esse i mais mais, aqui no final do for.",
+      "acoes": [{"tipo": "foco", "linha": 3, "trecho": "i++"}]
+    },
+    {
+      "texto": "Você sabe o que ele faz?",
+      "acoes": [{"tipo": "pergunta", "texto": "O que o i++ faz?"}],
+      "pausaDepois": true
+    },
+    {
+      "texto": "Ele soma um ao i. É o mesmo que escrever: i igual a i mais um.",
+      "acoes": [{"tipo": "rotulo", "linha": 3, "trecho": "i++", "texto": "i = i + 1"}]
+    },
+    {
+      "texto": "E ele roda no fim de cada volta. Então o i vale zero, um, dois, três, quatro. Quando chega em cinco, a condição i menor que cinco fica falsa, e o laço para.",
+      "acoes": [
+        {"tipo": "foco", "linha": 3, "trecho": "i < 5", "atraso": 0},
+        {"tipo": "saida", "linhas": ["0", "1", "2", "3", "4"], "atraso": 0.8}
+      ]
+    },
+    {
+      "texto": "Segue o canal pra aprender um conceito de programação por dia.",
+      "acoes": [{"tipo": "geral"}, {"tipo": "fim", "texto": "1 conceito por dia 💻"}]
+    }
+  ],
+  "publicacao": {
+    "titulo": "Você sabe o que o i++ faz no for? ☕ #java #programacao #shorts",
+    "descricao": "O i++ soma 1 à variável depois de cada volta do laço for. Neste exemplo em Java, o i vai de 0 a 4 e o laço para quando a condição i < 5 fica falsa.",
+    "hashtags": ["java", "programacao", "logicadeprogramacao", "aprenderaprogramar", "dev"]
+  }
+}

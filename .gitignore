@@ -41,3 +41,6 @@ gato-cai-de-pe/
 # vídeos relaxantes criados pelo painel (o de exemplo continua no projeto)
 relax/*.json
 !relax/chuva-vento-passaros-12min.json
+
+# roteiros dos vídeos de programação (criados pelo painel)
+codigo/

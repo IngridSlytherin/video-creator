@@ -39,6 +39,16 @@ import urllib3.util.connection as _conexao
 # IPv4 (o radar chegou a levar 18 min). Todos os sites usados aqui têm IPv4, então usamos só ele.
 _conexao.allowed_gai_family = lambda: socket.AF_INET
 
+# Quando a saída vai para outro programa (o painel lê em UTF-8), escreve em UTF-8; no terminal, um símbolo
+# que o console não mostra (ex.: o "○" do Remotion) vira "?" em vez de derrubar o vídeo no meio.
+try:
+    if sys.stdout and not sys.stdout.isatty():
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    elif sys.stdout:
+        sys.stdout.reconfigure(errors="replace")
+except (AttributeError, ValueError):
+    pass
+
 RAIZ = Path(__file__).resolve().parent.parent
 FPS = 30
 PAUSA_ENTRE_SEGMENTOS = 0.25

@@ -1,5 +1,6 @@
 import React from "react";
 import { CalculateMetadataFunction, Composition, Still } from "remotion";
+import { Codigo, exemploCodigo, PropsCodigo } from "./Codigo";
 import { Corte, exemploCorte, PropsCorte } from "./Corte";
 import { Longo } from "./Longo";
 import { Short } from "./Short";
@@ -14,6 +15,10 @@ const calcular: CalculateMetadataFunction<PropsVideo> = ({ props }) => ({
 
 const calcularCorte: CalculateMetadataFunction<PropsCorte> = ({ props }) => ({
   durationInFrames: Math.max(1, Math.floor(props.duracaoSegundos * FPS)),
+});
+
+const calcularCodigo: CalculateMetadataFunction<PropsCodigo> = ({ props }) => ({
+  durationInFrames: Math.max(1, Math.ceil(props.duracaoSegundos * FPS)),
 });
 
 export const RemotionRoot: React.FC = () => (
@@ -47,6 +52,16 @@ export const RemotionRoot: React.FC = () => (
       durationInFrames={150}
       defaultProps={exemploCorte}
       calculateMetadata={calcularCorte}
+    />
+    <Composition
+      id="Codigo"
+      component={Codigo}
+      width={1080}
+      height={1920}
+      fps={FPS}
+      durationInFrames={240}
+      defaultProps={exemploCodigo}
+      calculateMetadata={calcularCodigo}
     />
     <Still id="Thumbnail" component={Thumbnail} width={1280} height={720} defaultProps={exemploProps} />
   </>
