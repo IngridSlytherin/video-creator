@@ -79,6 +79,7 @@ class Tarefa:
             self.total_videos = total_videos
             self.video, self.nome_video, self.etapa, self.pct = 0, alvo, "Começando", 0.0
             self.resposta, self.resultado, self.ao_terminar = "", None, ao_terminar
+            self.ultima_saida = time.time()  # para avisar quando a tarefa parece parada
             self.ferramentas = 0
         threading.Thread(target=self._rodar, args=(comando, entrada), daemon=True).start()
         return True
@@ -197,6 +198,7 @@ class Tarefa:
                 proc.stdin.write(entrada)
                 proc.stdin.close()
             for linha in proc.stdout:
+                self.ultima_saida = time.time()
                 linha = linha.strip()
                 if not linha:
                     continue
@@ -242,6 +244,7 @@ class Tarefa:
                 "tipo": self.tipo, "alvo": self.alvo, "rodando": self.rodando, "codigo": self.codigo,
                 "inicio": self.inicio.strftime("%H:%M"),
                 "minutos": round((datetime.now() - self.inicio).total_seconds() / 60, 1),
+                "semNovidade": round(time.time() - getattr(self, "ultima_saida", time.time())) if self.rodando else 0,
                 "etapa": self.etapa, "video": video, "totalVideos": self.total_videos,
                 "nomeVideo": self.nome_video, "pctVideo": round(self.pct * 100),
                 "pctGeral": round(geral * 100), "linhas": self.linhas[-80:],

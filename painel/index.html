@@ -442,6 +442,7 @@
     <div class="barra"><div id="tarefa-barra"></div></div>
     <div class="tarefa-cab"><span id="tarefa-etapa"></span><span id="tarefa-pct"></span></div>
     <div class="etapas" id="tarefa-etapas"></div>
+    <div class="avisos-tarefa" id="tarefa-parada" hidden></div>
     <div class="avisos-tarefa" id="tarefa-avisos"></div>
     <details><summary>ver detalhes técnicos</summary><pre id="tarefa-log"></pre></details>
     <div style="text-align:right;margin-top:8px"><button class="leve pequeno" id="tarefa-fechar">Fechar</button></div>
@@ -1733,6 +1734,16 @@ function desenharTarefa() {
   $("#codigo-sugerir").disabled = t.rodando || estado.claude !== true;
   $("#corte-analisar").disabled = t.rodando || !corteArquivo;
   document.querySelectorAll("#cortes-criar").forEach(b => b.disabled = t.rodando);
+  // nada novo há mais de 3 min: avisa (antes, a pessoa só percebia pela demora)
+  const parada = t.rodando && (t.semNovidade || 0) >= 180;
+  $("#tarefa-parada").hidden = !parada;
+  if (parada) {
+    const min = Math.floor(t.semNovidade / 60);
+    $("#tarefa-parada").innerHTML = `<strong>⏳ Nada mudou há ${min} min</strong> (etapa: ${esc(t.etapa || "")}). ` +
+      (t.semNovidade < 600
+        ? "Pode ser só um passo demorado; se tiver outro vídeo sendo feito ao mesmo tempo, demora mais. O app tenta de novo sozinho se travar."
+        : "Parece travado. Feche a janela preta do painel, abra de novo pelo \"Abrir painel.bat\" e gere o vídeo outra vez.");
+  }
   $("#tarefa-avisos").innerHTML = (t.avisos || []).length
     ? (t.tipo === "relax" ? "<strong>🌧️ O que o Claude escolheu</strong>"
        : t.tipo === "codigo" ? "<strong>⚠️ Pontos para conferir no seu código</strong> (o vídeo usa o código como está):"

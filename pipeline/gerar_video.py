@@ -651,6 +651,39 @@ Responda SOMENTE com JSON: {{"ruins": [{{"numero": 3, "motivo": "telão num pré
     return saida
 
 
+def repetir_aprovados(clipes, ruins, pasta: Path):
+    """Troca cada corte que usa um clipe recusado por outro pedaço de um clipe aprovado do mesmo vídeo
+    (de preferência um que não esteja colado nele, para a repetição não ficar na cara)."""
+    bons = [c for c in clipes if not c.get("animacao") and c.get("url") and c["url"] not in ruins]
+    duracoes = {}
+    for c in bons:
+        if c["arquivo"] not in duracoes:
+            try:
+                duracoes[c["arquivo"]] = duracao_audio(RAIZ / "public" / c["arquivo"])
+            except Exception:  # noqa: BLE001
+                duracoes[c["arquivo"]] = 0
+    unicos = list({c["arquivo"]: c for c in bons}.values())
+    trocados, novos = 0, []
+    for i, c in enumerate(clipes):
+        if c.get("animacao") or not c.get("url") or c["url"] not in ruins:
+            novos.append(c)
+            continue
+        vizinhos = {clipes[j]["arquivo"] for j in (i - 1, i + 1) if 0 <= j < len(clipes)}
+        candidatos = [b for b in unicos if duracoes.get(b["arquivo"], 0) >= c["duracao"] + 0.3]
+        candidatos.sort(key=lambda b: (b["arquivo"] in vizinhos, sum(n["arquivo"] == b["arquivo"] for n in novos)))
+        if not candidatos:
+            novos.append(c)  # nenhum aprovado é comprido o bastante: fica o que tinha
+            continue
+        b = candidatos[0]
+        folga = duracoes[b["arquivo"]] - c["duracao"] - 0.2
+        novos.append({**c, "arquivo": b["arquivo"], "url": b["url"], "autor": b.get("autor"),
+                      "inicioNoClipe": round(random.uniform(0, max(0.0, folga)), 2)})
+        trocados += 1
+    if trocados:
+        log(f"  {trocados} corte(s) com clipe recusado: usando de novo clipes aprovados (assunto com pouca filmagem).")
+    return novos
+
+
 def baixar_clipes_conferidos(segs, formato, pasta: Path, slug):
     """Baixa, confere com o Claude e troca os clipes ruins (até 3 conferências; cada uma só olha
     os clipes que ainda não foram aprovados)."""
@@ -670,6 +703,13 @@ def baixar_clipes_conferidos(segs, formato, pasta: Path, slug):
         except RuntimeError as e:
             log(f"  Sem substitutos suficientes ({e}); mantendo os clipes da rodada anterior.")
             break
+    if ruins:
+        # Acabaram as rodadas e ainda sobrou clipe recusado (assunto com pouca filmagem): em vez de usar
+        # um bicho errado, repete um trecho de um clipe aprovado. O recusado também vai para a lista de bloqueados.
+        BLOQUEADOS.update(ruins)
+        ARQ_BLOQUEADOS.parent.mkdir(parents=True, exist_ok=True)
+        ARQ_BLOQUEADOS.write_text(json.dumps(BLOQUEADOS, ensure_ascii=False, indent=1), encoding="utf-8")
+        clipes = repetir_aprovados(clipes, ruins, pasta)
     usados = {Path(c["arquivo"]).name for c in clipes}
     for arq in pasta.glob("clipe_*.mp4"):  # remove os trocados
         if arq.name not in usados:
@@ -808,20 +848,29 @@ def preparar_render(args):
     return [args[0], args[1], str(pacote), *args[3:]], publico
 
 
+RE_ESPEROU_DEMAIS = re.compile(r"delayRender|[Tt]imeout|timed out")
+
+
 def npx(*args, tentativas=3):
-    """Roda o Remotion. Se um clipe não puder ser lido, converte esse clipe e tenta de novo."""
+    """Roda o Remotion. Se um clipe não puder ser lido, converte esse clipe e tenta de novo. Se a montagem
+    esperou demais por um arquivo (computador ocupado, ex.: dois vídeos ao mesmo tempo), tenta de novo
+    carregando menos coisas ao mesmo tempo."""
+    extra = []
+    if len(args) > 1 and args[1] in ("render", "still"):
+        extra = ["--timeout=90000"]  # espera até 90 s por um clipe (o padrão é 30 s)
     for n in range(tentativas):
         try:
             usar, publico = preparar_render(args)
         except OSError:
             usar, publico = list(args), None
-        cmd = ["npx.cmd" if os.name == "nt" else "npx", *usar]
+        cmd = ["npx.cmd" if os.name == "nt" else "npx", *usar, *extra]
         proc = subprocess.Popen(cmd, cwd=RAIZ, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                 text=True, encoding="utf-8", errors="replace")
-        ultimas = []
+        ultimas, esperou_demais = [], False
         for linha in proc.stdout:
             print(linha, end="", flush=True)
             ultimas = (ultimas + [linha])[-60:]
+            esperou_demais = esperou_demais or bool(RE_ESPEROU_DEMAIS.search(linha))
         codigo = proc.wait()
         if publico:
             shutil.rmtree(publico, ignore_errors=True)
@@ -829,10 +878,17 @@ def npx(*args, tentativas=3):
             return
         m = RE_SEM_QUADRO.search(re.sub(r"\x1b\[[0-9;]*m", "", "".join(ultimas)))
         arq = RAIZ / "public" / m.group(1) if m else None
-        if not arq or not arq.exists() or n == tentativas - 1:
+        if n == tentativas - 1:
             raise subprocess.CalledProcessError(proc.returncode, cmd)
-        log(f"  O clipe {arq.name} veio num formato que o Remotion não lê; convertendo e tentando de novo...")
-        converter_clipe(arq)
+        if arq and arq.exists():
+            log(f"  O clipe {arq.name} veio num formato que o Remotion não lê; convertendo e tentando de novo...")
+            converter_clipe(arq)
+        elif esperou_demais:
+            log("  A montagem esperou demais por um arquivo (o computador estava ocupado?); "
+                "tentando de novo, com menos coisas ao mesmo tempo...")
+            extra = ["--timeout=120000", "--concurrency=2"]
+        else:
+            raise subprocess.CalledProcessError(proc.returncode, cmd)
 
 
 def info_capitulos(roteiro, capitulos, segs):

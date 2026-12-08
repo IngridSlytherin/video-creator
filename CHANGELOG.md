@@ -3,6 +3,15 @@
 Para atualizar: no painel, clique em **Atualizar agora** quando aparecer o aviso de versão nova.
 Ou, na pasta do projeto: `git pull`.
 
+## 1.28 — 08/12/2026
+- **Sem bicho errado no vídeo**: quando o assunto tem pouca filmagem e, depois das trocas, ainda sobra um
+  clipe que o Claude recusou (ex.: leoa num vídeo de pássaro-secretário), o app repete um trecho de um clipe
+  aprovado em vez de usar o recusado. Antes, o recusado entrava no vídeo.
+- **Montagem que não trava à toa**: o Remotion espera até 90 s por um clipe (antes, 30 s) e, se mesmo assim
+  desistir (ex.: dois vídeos sendo feitos ao mesmo tempo), tenta de novo sozinho, carregando menos coisas.
+- **Aviso de tarefa parada**: se nada muda há 3 minutos, o painel avisa ("⏳ Nada mudou há 4 min") em vez de
+  ficar em silêncio; depois de 10 minutos, diz o que fazer.
+
 ## 1.27 — 08/12/2026
 - **Hashtags melhores nos vídeos de programação**: as 3 que aparecem em cima do título são sempre a
   linguagem, o assunto e #programacao (ex.: #python #listasempython #programacao). Depois vêm as de nicho da
