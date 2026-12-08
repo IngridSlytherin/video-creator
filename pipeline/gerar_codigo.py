@@ -136,14 +136,43 @@ def main(caminho):
     log(f"Pronto! Pasta: saida/{slug}")
 
 
+# Hashtags dos vídeos de programação. O YouTube mostra as 3 primeiras em cima do título: linguagem, assunto e
+# #programacao. Depois vêm as de nicho da linguagem, as fixas do canal, o resto do assunto e as gerais.
+TAGS_LINGUAGEM = {
+    "java": ["java", "javaparainiciantes", "aprenderjava"],
+    "python": ["python", "pythonparainiciantes", "aprenderpython"],
+    "javascript": ["javascript", "javascriptparainiciantes", "aprenderjavascript"],
+    "csharp": ["csharp", "dotnet", "aprendercsharp"],
+    "c": ["linguagemc", "programacaoemc"],
+}
+TAGS_GERAIS = ["programacao", "logicadeprogramacao", "aprenderaprogramar", "programacaoparainiciantes"]
+# genéricas demais (muito usadas por outros assuntos) ou que não dizem nada do vídeo
+TAGS_FRACAS = {"dev", "codigo", "code", "coding", "programming", "tecnologia", "tech", "ti", "computacao",
+               "shorts", "short", "viral", "fyp", "foryou", "explore"}
+MAX_TAGS = 12
+
+
+def montar_tags(roteiro, longo):
+    pub = roteiro.get("publicacao") or {}
+    linguagem = TAGS_LINGUAGEM.get(roteiro.get("linguagem", ""), [])
+    ling_nomes = {t for ts in TAGS_LINGUAGEM.values() for t in ts}
+    gerais = set(TAGS_GERAIS)
+    assunto = [t for t in map(gv.hashtag, pub.get("hashtags", []))
+               if t and t not in TAGS_FRACAS and t not in ling_nomes and t not in gerais]
+    canal = [t for t in map(gv.hashtag, roteiro.get("hashtagsCanal") or []) if t]
+    ordem = (linguagem[:1] + assunto[:1] + ["programacao"] + linguagem[1:2] + canal + assunto[1:4]
+             + ["logicadeprogramacao"] + linguagem[2:] + TAGS_GERAIS[2:])
+    tags = list(dict.fromkeys(t for t in ordem if t))[:MAX_TAGS - (0 if longo else 1)]
+    return tags if longo else tags + ["shorts"]
+
+
 def escrever_publicacao(roteiro, duracao, pasta, blocos=None):
     """publicacao.txt no mesmo formato dos outros vídeos (o painel separa os blocos para copiar).
     blocos: os capítulos do vídeo longo (viram as marcações de capítulo do YouTube na descrição)."""
     pub = roteiro.get("publicacao") or {}
-    tags = list(dict.fromkeys(t for t in map(gv.hashtag, pub.get("hashtags", [])) if t))
-    if not blocos and "shorts" not in tags:
-        tags.append("shorts")
+    tags = montar_tags(roteiro, longo=bool(blocos))
     com, sem = " ".join(f"#{t}" for t in tags), ", ".join(tags)
+    destaque = " ".join(f"#{t}" for t in tags[:3])  # as 3 que aparecem em cima do título
     capitulos = ""
     if blocos:
         capitulos = "CAPÍTULOS\n" + "\n".join(f"{gv.tempo(b['inicio'])} {b['titulo']}" for b in blocos) + "\n\n"
@@ -180,6 +209,7 @@ HASHTAGS SEM # (cole no campo "Tags" do YouTube Studio)
 {sem}
 
 AO PUBLICAR NO YOUTUBE STUDIO
+- As 3 primeiras hashtags ({destaque}) aparecem em cima do título: não mude a ordem.
 - Em "Conteúdo alterado ou sintético": marque SIM (a narração é voz sintética).
 - Público: "Não, não é conteúdo para crianças".
 {thumb}{('PONTOS PARA CONFERIR NO CÓDIGO' + chr(10) + avisos) if avisos else ''}

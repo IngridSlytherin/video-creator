@@ -3,6 +3,13 @@
 Para atualizar: no painel, clique em **Atualizar agora** quando aparecer o aviso de versão nova.
 Ou, na pasta do projeto: `git pull`.
 
+## 1.27 — 08/12/2026
+- **Hashtags melhores nos vídeos de programação**: as 3 que aparecem em cima do título são sempre a
+  linguagem, o assunto e #programacao (ex.: #python #listasempython #programacao). Depois vêm as de nicho da
+  linguagem (#pythonparainiciantes, #aprenderpython), as fixas do seu canal, o resto do assunto e as gerais
+  (#logicadeprogramacao, #aprenderaprogramar), até 12. Saem as genéricas que não ajudam (#dev, #codigo).
+- Campo **Hashtags fixas do canal** na aba Programação (o painel lembra o que você escreveu).
+
 ## 1.26 — 08/12/2026
 - **Abas novas no painel**: **💻 Programação** e **🌧️ Sons relaxantes** saíram de "Novo vídeo" e ganharam
   abas próprias. "Novo vídeo" fica com Pedir ideias e Já tenho o roteiro.

@@ -782,7 +782,9 @@ Regras:
    "tituloTela": linguagem e assunto em MAIÚSCULAS (ex.: "JAVA · LAÇO FOR"). "arquivo": um nome de arquivo
    que combine com o código (ex.: "Contador.java").
 8. "publicacao": "titulo" (até 70 caracteres, em forma de pergunta, com 1 emoji), "descricao" (2 a 3 frases
-   explicando o conceito) e "hashtags" (5 a 8, sem #, de programação e da linguagem).
+   explicando o conceito) e "hashtags": 3 a 4, sem #, SÓ do assunto, como as pessoas buscam em português
+   (ex.: ["ifelse", "estruturacondicional", "condicionais"]); a mais buscada primeiro. Não ponha a linguagem
+   nem as gerais (programacao, logicadeprogramacao...): o app acrescenta essas na ordem certa.
 9. "slug": curto, minúsculas, sem acento, com hífens.
 Responda SOMENTE com o JSON: {{"slug": "...", "tituloTela": "...", "arquivo": "...",{campo_codigo} "segmentos": [...],
 "publicacao": {{...}}, "avisos": ["..."]}}"""
@@ -874,7 +876,9 @@ Regras:
 8. "tituloTela": linguagem e assunto em MAIÚSCULAS (ex.: "JAVA · LAÇOS"). "capa": 2 a 4 palavras para a
    thumbnail (ex.: "LAÇOS EM JAVA"). "capaLinha": a linha do código do 1º capítulo que melhor mostra o assunto.
 9. "publicacao": "titulo" (até 70 caracteres, com 1 emoji, promessa clara ou pergunta), "descricao" (3 a 5 frases
-   sobre o que a pessoa vai aprender) e "hashtags" (8 a 12, sem #, de programação e da linguagem).
+   sobre o que a pessoa vai aprender) e "hashtags": 3 a 5, sem #, SÓ do assunto, como as pessoas buscam em
+   português (ex.: ["listas", "listasempython", "estruturadedados"]); a mais buscada primeiro. Não ponha a
+   linguagem nem as gerais (programacao, logicadeprogramacao...): o app acrescenta essas na ordem certa.
 10. Se algo do pedido estiver errado ou confuso, anote em "avisos" (frases curtas em português).
 11. "slug": curto, minúsculas, sem acento, com hífens.
 Responda SOMENTE com o JSON: {{"slug": "...", "tituloTela": "...", "capa": "...", "capaLinha": 2,
@@ -950,7 +954,7 @@ def salvar_e_seguir(roteiro, avisos):
     return {"slug": slug, "avisos": avisos, "seguir": {"tipo": "codigo", "alvo": slug, "comando": cmd}}
 
 
-def ao_terminar_codigo(codigo, linguagem, voz, marca):
+def ao_terminar_codigo(codigo, linguagem, voz, marca, fixas=()):
     """Short: confere o roteiro do Claude e já encadeia o vídeo.
     codigo=None: o Claude escreveu o código (modo "só o assunto")."""
     def tratar(resposta):
@@ -971,14 +975,14 @@ def ao_terminar_codigo(codigo, linguagem, voz, marca):
         roteiro = {
             "slug": slug_livre(r, pub), "formato": "short", "linguagem": linguagem, "voz": voz,
             "arquivo": str(r.get("arquivo") or arquivo)[:40], "tituloTela": str(r.get("tituloTela") or nome.upper())[:40],
-            "marca": marca.upper(), "codigo": codigo, "segmentos": segmentos,
+            "marca": marca.upper(), "hashtagsCanal": list(fixas), "codigo": codigo, "segmentos": segmentos,
             "publicacao": publicacao_codigo(pub), "avisos": avisos,
         }
         return salvar_e_seguir(roteiro, avisos)
     return tratar
 
 
-def ao_terminar_codigo_longo(linguagem, voz, marca):
+def ao_terminar_codigo_longo(linguagem, voz, marca, fixas=()):
     """Vídeo longo: confere cada capítulo (código, destaques, saída) e já encadeia o vídeo."""
     def tratar(resposta):
         r = extrair_json(resposta)
@@ -1011,6 +1015,7 @@ def ao_terminar_codigo_longo(linguagem, voz, marca):
         roteiro = {
             "slug": slug_livre(r, pub), "formato": "longo", "linguagem": linguagem, "voz": voz,
             "tituloTela": str(r.get("tituloTela") or nome.upper())[:40], "marca": marca.upper(),
+            "hashtagsCanal": list(fixas),
             "capa": str(r.get("capa") or r.get("tituloTela") or "")[:40], "capaLinha": capa_linha,
             "capitulos": capitulos, "publicacao": publicacao_codigo(pub, 15), "avisos": avisos[:8],
         }
@@ -1598,6 +1603,8 @@ class Painel(BaseHTTPRequestHandler):
             vozes = vozes_do_canal()[0]
             voz = dados.get("voz") if dados.get("voz") in {v["id"] for v in vozes} else vozes[0]["id"]
             marca = str(dados.get("marca", "")).strip()[:40]  # vazio: o vídeo sai sem nome no topo
+            # hashtags fixas do canal de programação (o canal.json é do canal principal)
+            fixas = [h for h in re.split(r"[\s,;]+", str(dados.get("hashtags", "")).replace("#", " ")) if h][:3]
             cmd = comando_claude(["Read"])
             if not cmd:
                 return self.erro("não achei o Claude Code neste computador", 500)
@@ -1611,7 +1618,7 @@ class Painel(BaseHTTPRequestHandler):
                 prompt = PROMPT_CODIGO_LONGO.format(canal=canal_txt, conceito=conceito, linguagem=nome_ling,
                                                     referencia=referencia)
                 ok = TAREFA.iniciar("codigotextos", conceito[:60], cmd, entrada=prompt,
-                                    ao_terminar=ao_terminar_codigo_longo(linguagem, voz, marca))
+                                    ao_terminar=ao_terminar_codigo_longo(linguagem, voz, marca, fixas))
                 return self.responder({"ok": ok}) if ok else self.erro("já tem uma tarefa rodando", 409)
             if so_assunto:
                 bloco, regra, campo = BLOCO_CODIGO_CLAUDE.format(linguagem=nome_ling), REGRA_CODIGO_CLAUDE, ' "codigo": "...",'
@@ -1622,7 +1629,7 @@ class Painel(BaseHTTPRequestHandler):
             prompt = PROMPT_CODIGO.format(canal=f'o canal "{marca}"' if marca else "um canal do YouTube",
                                           bloco_codigo=bloco, regra_codigo=regra, campo_codigo=campo, conceito=conceito)
             ok = TAREFA.iniciar("codigotextos", conceito[:60], cmd, entrada=prompt,
-                                ao_terminar=ao_terminar_codigo(None if so_assunto else codigo, linguagem, voz, marca))
+                                ao_terminar=ao_terminar_codigo(None if so_assunto else codigo, linguagem, voz, marca, fixas))
             return self.responder({"ok": ok}) if ok else self.erro("já tem uma tarefa rodando", 409)
 
         if caminho == "/api/relax":

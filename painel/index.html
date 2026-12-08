@@ -544,6 +544,10 @@
           <div class="formatos" role="radiogroup" id="codigo-vozes"></div></div>
         <div><span class="rotulo">Nome do canal (aparece no topo do vídeo)</span>
           <input type="text" id="codigo-marca" maxlength="40" placeholder="Ex.: Código em 1 Minuto (deixe vazio para não mostrar)"></div>
+        <div><span class="rotulo">Hashtags fixas do canal (opcional, até 3)</span>
+          <input type="text" id="codigo-hashtags" maxlength="120" placeholder="Ex.: #codigoem1minuto">
+          <p class="sinais" style="margin-top:6px">Entram em todo vídeo, depois da linguagem e do assunto. O app já põe
+            sozinho a linguagem (#python), o assunto (#ifelse) e as gerais (#programacao, #logicadeprogramacao).</p></div>
       </div>
       <div class="linha-pedido">
         <span class="sinais"><span id="codigo-tempo">Short: uns 2 a 4 minutos para ficar pronto.</span> Em Python, o app roda o código e
@@ -874,6 +878,7 @@ $("#relax-sons").querySelectorAll("[data-som]").forEach(b => b.onclick = e => {
 });
 // ---------- novo vídeo: código
 try { const m = localStorage.getItem("marcaCodigo"); if (m) $("#codigo-marca").value = m; } catch {}
+try { const h = localStorage.getItem("hashtagsCodigo"); if (h) $("#codigo-hashtags").value = h; } catch {}
 function contarCodigo() {
   const linhas = $("#codigo-texto").value.replace(/\s+$/, "").split("\n");
   const el = $("#codigo-conta");
@@ -894,10 +899,12 @@ $("#codigo-criar").onclick = () => {
   if (!conceito) { $("#codigo-conceito").focus(); avisar("Diga o que você quer ensinar com esse código."); return; }
   const marca = $("#codigo-marca").value.trim();
   try { localStorage.setItem("marcaCodigo", marca); } catch {}
+  const hashtags = $("#codigo-hashtags").value.trim();
+  try { localStorage.setItem("hashtagsCodigo", hashtags); } catch {}
   const voz = (document.querySelector('input[name="codigo-voz"]:checked') || {}).value;
   const linguagem = document.querySelector('input[name="codigo-ling"]:checked').value;
   const formato = document.querySelector('input[name="codigo-formato"]:checked').value;
-  iniciar("/api/codigo", { modo: modoCodigo(), formato, codigo, conceito, linguagem, voz, marca });
+  iniciar("/api/codigo", { modo: modoCodigo(), formato, codigo, conceito, linguagem, voz, marca, hashtags });
 };
 function modoCodigo() { return document.querySelector('input[name="codigo-modo"]:checked').value; }
 function mostrarModoCodigo() {
