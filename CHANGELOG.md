@@ -8,7 +8,8 @@ Ou, na pasta do projeto: `git pull`.
   músicas vão para um repositório PRIVADO seu no GitHub, separado do app. Dois cliques em
   **Salvar meus dados.bat** enviam o que mudou. Num computador novo: instale o app e rode
   `python -I pipeline/meus_dados.py restaurar <endereço do repositório>`. As chaves (.env) e os vídeos
-  prontos ficam de fora.
+  prontos ficam de fora. As chaves também, a menos que você ligue `meus_dados.py chaves sim` (só com
+  repositório privado); aí o `restaurar` já traz as chaves junto.
 
 ## 1.28 — 08/12/2026
 - **Sem bicho errado no vídeo**: quando o assunto tem pouca filmagem e, depois das trocas, ainda sobra um

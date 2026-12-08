@@ -256,5 +256,9 @@ músicas) ficam só no seu computador. Para não perder nada:
 
 No computador novo: instale o app (Instalar.bat) e rode
 `python -I pipeline/meus_dados.py restaurar https://github.com/SEU-USUARIO/video-creator-dados.git`.
-Depois coloque as chaves de novo em **🔑 Chaves**. Ficam de fora as chaves (`.env`, senha não vai para
-repositório nenhum), os vídeos prontos (`saida/`, pesados) e o cache de buscas do Pixabay.
+Depois coloque as chaves de novo em **🔑 Chaves**. Ficam de fora os vídeos prontos (`saida/`, pesados), o
+cache de buscas do Pixabay e, por padrão, as chaves (`.env`).
+Para levar as chaves também (só com repositório PRIVADO): `python -I pipeline/meus_dados.py chaves sim`.
+Aí o `restaurar` traz as chaves junto e não precisa colocar de novo. Cuidado: se o repositório um dia
+ficar público, as chaves ficam expostas (dá para gerar outras no Pexels/Pixabay). Para desligar:
+`python -I pipeline/meus_dados.py chaves nao`.

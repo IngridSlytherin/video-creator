@@ -9,10 +9,13 @@ Uso:
         (envia o que mudou; é o que o "Salvar meus dados.bat" faz)
     python -I pipeline/meus_dados.py restaurar https://github.com/SEU-USUARIO/SEU-REPO-PRIVADO.git
         (num computador novo, depois de instalar o app: traz os seus dados de volta)
+    python -I pipeline/meus_dados.py chaves sim     (opcional: as chaves do .env também vão; só em repo PRIVADO)
+    python -I pipeline/meus_dados.py chaves nao     (volta a deixar as chaves de fora)
 
 Como funciona: um segundo git, guardado em .git-dados/, que só enxerga os arquivos da lista abaixo.
-O git do app (.git/) continua cuidando só do app. NÃO vão para o repositório: as chaves (.env), os vídeos
-prontos (saida/, pesados demais) e o cache de buscas do Pixabay (refeito sozinho).
+O git do app (.git/) continua cuidando só do app. NÃO vão para o repositório: os vídeos prontos (saida/,
+pesados demais), o cache de buscas do Pixabay (refeito sozinho) e, a menos que você peça ("chaves sim"),
+as chaves (.env).
 """
 import subprocess
 import sys
@@ -83,6 +86,8 @@ def salvar():
     git("add", "-A", "--force", "dados", "roteiros", "codigo", "relax",
         "historico.json", "public/musica", verificar=False, capturar=True)
     git("rm", "-r", "--cached", "--quiet", "--ignore-unmatch", "dados/cache-pixabay", verificar=False, capturar=True)
+    if chaves_ligadas() and (RAIZ / ".env").exists():  # só se a pessoa pediu ("chaves sim")
+        git("add", "--force", ".env", verificar=False, capturar=True)
     mudou = git("status", "--porcelain", capturar=True).stdout.strip()
     if not mudou:
         print("Nada mudou desde o último salvamento.")
@@ -109,13 +114,39 @@ def restaurar(url):
     git("config", "core.bare", "false")
     preparar_regras()
     git("checkout", "--force", "main")
-    print("Pronto! Seus dados voltaram. Coloque as chaves de novo em 🔑 Chaves, no painel.")
+    tem_chaves = ".env" in git("ls-tree", "--name-only", "HEAD", capturar=True).stdout.split()
+    if tem_chaves:  # o repositório já guardava as chaves: continua guardando neste computador
+        git("config", "dados.incluirChaves", "true")
+        print("Pronto! Seus dados e as suas chaves voltaram. É só abrir o painel.")
+    else:
+        print("Pronto! Seus dados voltaram. Coloque as chaves de novo em 🔑 Chaves, no painel.")
+
+
+def chaves_ligadas():
+    r = git("config", "--get", "dados.incluirChaves", verificar=False, capturar=True)
+    return r.stdout.strip() == "true"
+
+
+def chaves(opcao):
+    """Liga ou desliga guardar as chaves (.env) junto com os dados. Desligado por padrão."""
+    if not GIT_DADOS.exists():
+        sys.exit("Ainda não está ligado a um repositório. Rode primeiro: ligar <endereço do repositório privado>")
+    if opcao == "sim":
+        git("config", "dados.incluirChaves", "true")
+        print("As chaves (.env) vão junto nos próximos salvamentos. Só faça isso com repositório PRIVADO.")
+    else:
+        git("config", "dados.incluirChaves", "false")
+        git("rm", "--cached", "--quiet", "--ignore-unmatch", ".env", verificar=False, capturar=True)
+        print("As chaves deixam de ir nos próximos salvamentos. Elas continuam no histórico do repositório: "
+              "se quiser, gere chaves novas no Pexels/Pixabay.")
 
 
 if __name__ == "__main__":
     acao = sys.argv[1] if len(sys.argv) > 1 else ""
     if acao == "salvar":
         salvar()
+    elif acao == "chaves" and len(sys.argv) == 3 and sys.argv[2] in ("sim", "nao", "não"):
+        chaves(sys.argv[2])
     elif acao in ("ligar", "restaurar") and len(sys.argv) == 3:
         (ligar if acao == "ligar" else restaurar)(sys.argv[2])
     else:
