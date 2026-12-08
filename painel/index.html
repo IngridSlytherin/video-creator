@@ -158,6 +158,9 @@
 
   #detalhe-video .cartao { padding: 22px; }
   .detalhe { display: grid; grid-template-columns: auto 1fr; gap: 26px; align-items: start; }
+  /* sem isto, um link comprido (sem espaço para quebrar) estica a coluna para fora da tela */
+  .videos > *, .detalhe > * { min-width: 0; }
+  .detalhe h2, .campo .txt { overflow-wrap: anywhere; }
   .detalhe.longo { grid-template-columns: 1fr; }
   .detalhe video { background: #000; display: block; border-radius: 12px; }
   .detalhe video.short { height: 600px; aspect-ratio: 9/16; }
