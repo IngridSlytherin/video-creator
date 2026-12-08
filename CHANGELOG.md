@@ -3,6 +3,11 @@
 Para atualizar: no painel, clique em **Atualizar agora** quando aparecer o aviso de versão nova.
 Ou, na pasta do projeto: `git pull`.
 
+## 1.30 — 09/12/2026
+- A busca de clipes não derruba mais o vídeo quando a internet cai por um instante ("conexão cancelada
+  pelo host remoto"): o Pexels e o Pixabay tentam de novo até 4 vezes (esperando 2, 4 e 8 s); se a internet
+  não voltar, só aquela busca é pulada e o vídeo segue com as outras.
+
 ## 1.29 — 08/12/2026
 - **Seus dados num repositório privado**: canal, regras, aprendizados, medições, roteiros, histórico e
   músicas vão para um repositório PRIVADO seu no GitHub, separado do app. Dois cliques em

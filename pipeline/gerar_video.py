@@ -311,17 +311,38 @@ def _gerar_narracao(segs, pasta: Path, velocidade, voz, reserva):
 
 
 # ---------- 2. Clipes do Pexels ----------
+def pedir(url, tentativas=4, **kwargs):
+    """GET que tenta de novo quando a internet cai no meio (conexão cortada, demora, erro 429/5xx do site).
+    Espera 2, 4 e 8 s entre as tentativas. Na última, deixa o erro subir."""
+    for n in range(tentativas):
+        try:
+            r = requests.get(url, timeout=30, **kwargs)
+            if (r.status_code == 429 or r.status_code >= 500) and n < tentativas - 1:
+                time.sleep(2 ** (n + 1))
+                continue
+            r.raise_for_status()
+            return r
+        except (requests.ConnectionError, requests.Timeout, requests.exceptions.ChunkedEncodingError) as e:
+            if n == tentativas - 1:
+                raise
+            log(f"  a conexão caiu ({e.__class__.__name__}); tentando de novo em {2 ** (n + 1)} s...")
+            time.sleep(2 ** (n + 1))
+
+
 def buscar_pexels(consulta, orientacao, paginas=2):
     videos = []
     for pagina in range(1, paginas + 1):
-        r = requests.get(
-            "https://api.pexels.com/videos/search",
-            headers={"Authorization": ENV["PEXELS_API_KEY"]},
-            params={"query": consulta, "orientation": orientacao,
-                    "per_page": 80, "page": pagina},
-            timeout=30)
-        r.raise_for_status()
-        lote = r.json().get("videos", [])
+        try:
+            r = pedir("https://api.pexels.com/videos/search",
+                      headers={"Authorization": ENV["PEXELS_API_KEY"]},
+                      params={"query": consulta, "orientation": orientacao, "per_page": 80, "page": pagina})
+            lote = r.json().get("videos", [])
+        except requests.HTTPError:
+            raise  # chave errada, limite da conta...: melhor avisar do que seguir sem clipes
+        except (requests.RequestException, ValueError) as e:
+            # a internet não voltou nem tentando de novo: segue com o que já achou (outras buscas podem dar certo)
+            log(f"  aviso: o Pexels não respondeu para '{consulta}' ({e.__class__.__name__}); pulando esta busca")
+            break
         for v in lote:
             v["_vertical"] = orientacao == "portrait"
         videos += lote
@@ -345,10 +366,9 @@ def buscar_pixabay(consulta, orientacao):
         hits = json.loads(arq.read_text(encoding="utf-8"))
     else:
         try:
-            r = requests.get("https://pixabay.com/api/videos/", timeout=30, params={
+            r = pedir("https://pixabay.com/api/videos/", params={
                 "key": chave, "q": consulta[:100], "lang": "en", "video_type": "film",
                 "safesearch": "true", "per_page": 100})
-            r.raise_for_status()
             hits = r.json().get("hits", [])
         except (requests.RequestException, ValueError) as e:
             log(f"  aviso: Pixabay não respondeu para '{consulta}' ({e.__class__.__name__})")
