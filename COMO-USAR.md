@@ -97,8 +97,8 @@ python -I pipeline/gerar_video.py roteiros/meu-video.json
 - Opções: `--sem-shorts` (só o longo) e `--manter-clipes` (não apaga os clipes baixados,
   útil para abrir no Remotion Studio).
 
-## Vídeos de programação (Shorts)
-Novo vídeo → **💻 Vídeo de código**. Dois jeitos: **✍️ Só o assunto** (escreva "fale sobre if/else" e o Claude escreve o código) ou **📋 Tenho o código**. **💡 Sugerir assuntos** dá 6 ideias para a linguagem escolhida, sem repetir as já feitas. Em Python, o app roda o código e confere a saída antes de gravar.
+## Vídeos de programação (Shorts e vídeos longos)
+Aba **💻 Programação**. Escolha o formato: **Short** (em pé, um conceito, 30 a 45 s) ou **Vídeo longo** (deitado, 4 a 6 capítulos, cada um com o seu código, cartão de capítulo, thumbnail e capítulos na descrição; uns 10 a 20 min para ficar pronto). Dois jeitos de começar: **✍️ Só o assunto** (escreva "fale sobre if/else" e o Claude escreve o código) ou **📋 Tenho o código**. **💡 Sugerir assuntos** dá 6 ideias para a linguagem escolhida, sem repetir as já feitas. Em Python, o app roda o código e confere a saída antes de gravar.
 No modo "Tenho o código": cole o código (até 25 linhas; linhas de até ~45 caracteres ficam
 maiores no celular), escolha a linguagem e diga o que quer ensinar. O Claude escreve o roteiro (o que
 digitar, onde dar zoom, a pergunta, a explicação, a saída do terminal) e o vídeo sai sozinho. O roteiro
@@ -109,7 +109,7 @@ formulário. Modelo de roteiro: `exemplos/codigo-exemplo.json`.
 Chuva, vento, pássaros, ondas do mar, riacho, fogueira, grilos... com imagens de natureza do Pexels. O som é **sintetizado por computador**
 (`pipeline/sons.py`), então não tem direitos autorais de terceiros.
 
-**Pelo painel:** Novo vídeo → **🌧️ Sons relaxantes** → marque os sons (▶ ouvir), escolha a duração
+**Pelo painel:** aba **🌧️ Sons relaxantes** → marque os sons (▶ ouvir), escolha a duração
 (30 min, 1, 2 ou 3 horas) e clique em **Criar vídeo**. O Claude escreve título, descrição e hashtags;
 o roteiro fica em `relax/` e o vídeo em `saida/`. Com os sons desmarcados, o Claude escolhe por você:
 escreva para que é o vídeo (ex.: "para meditar") e ele pesquisa o que funciona nesse tema.

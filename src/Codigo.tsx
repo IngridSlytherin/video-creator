@@ -25,12 +25,22 @@ export type Passo = {
   linhas?: string[];
 };
 
+// Um bloco = um código na tela (o Short tem um; o vídeo longo, um por capítulo).
+export type Bloco = {
+  inicio: number; // segundos
+  codigo: string;
+  arquivo?: string;
+  titulo?: string; // título do capítulo (vídeo longo)
+  numero?: number;
+};
+
 export type PropsCodigo = {
   duracaoSegundos: number;
   narracao: string;
   musica?: string | null;
   palavras: Palavra[];
-  codigo: string;
+  codigo?: string; // Short antigo: um código só (o mesmo que um bloco)
+  blocos?: Bloco[];
   linguagem?: string;
   arquivo?: string;
   tituloTela?: string;
@@ -73,7 +83,7 @@ const PALAVRAS = new Set(
 );
 
 type Token = { t: string; c: string };
-function colorir(linha: string): Token[] {
+export function colorir(linha: string): Token[] {
   const re = /(\/\/.*$|#.*$)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)|(\s+)|(.)/g;
   const out: Token[] = [];
   let m: RegExpExecArray | null;
@@ -96,20 +106,49 @@ function colorir(linha: string): Token[] {
 
 // ---------------------------------------------------------------- medidas
 const FONTE_CODIGO = "Consolas, 'Cascadia Mono', 'Courier New', monospace";
+const TITULO_FONTE = "'Arial Black', sans-serif";
 const BARRA = 64;
-const ED_X = 40;
-const ED_Y = 330;
-const ED_W = 1000;
 
-// A fonte diminui para a linha mais comprida caber (até 26 px); a janela tem a altura do código.
-function medidas(linhas: string[]) {
+// Onde fica cada coisa: em pé (Short) ou deitado (vídeo longo).
+type Layout = {
+  deitado: boolean;
+  ed: { x: number; y: number; w: number; hMax: number; hMin: number };
+  fsMax: number;
+  lado: { x: number; w: number; y: (edFim: number, edY: number) => number }; // pergunta, terminal, fim
+  marca: React.CSSProperties;
+  titulo: React.CSSProperties;
+  legenda: { palavrasPorBloco: number; tamanho: number; contorno: number; posicao: React.CSSProperties };
+};
+const EM_PE: Layout = {
+  deitado: false,
+  ed: { x: 40, y: 330, w: 1000, hMax: 900, hMin: 420 },
+  fsMax: 40,
+  lado: { x: 90, w: 900, y: (edFim) => edFim + 40 },
+  marca: { top: 90, width: "100%", textAlign: "center", fontSize: 30 },
+  titulo: { top: 165, width: "100%", textAlign: "center", fontSize: 64 },
+  legenda: { palavrasPorBloco: 3, tamanho: 70, contorno: 8, posicao: { top: "75%", left: 60, right: 60 } },
+};
+const DEITADO: Layout = {
+  deitado: true,
+  ed: { x: 60, y: 150, w: 1140, hMax: 740, hMin: 520 },
+  fsMax: 38,
+  lado: { x: 1250, w: 610, y: (_f, edY) => edY + 30 },
+  marca: { top: 40, right: 60, fontSize: 24 },
+  titulo: { top: 46, left: 60, fontSize: 46 },
+  legenda: { palavrasPorBloco: 6, tamanho: 54, contorno: 7, posicao: { bottom: 50, left: 160, right: 160 } },
+};
+
+// A fonte diminui para a linha mais comprida caber (até 24 px); a janela tem a altura do código.
+function medidas(linhas: string[], L: Layout) {
   const maior = Math.max(1, ...linhas.map((l) => l.length));
   const ESQ = 96; // onde o código começa (depois dos números de linha)
-  const FS = Math.max(26, Math.min(40, (ED_W - ESQ - 40) / (maior * 0.55)));
+  const porLargura = (L.ed.w - ESQ - 40) / (maior * 0.55);
+  const porAltura = (L.ed.hMax - BARRA - 68) / (Math.max(1, linhas.length) * 1.6);
+  const FS = Math.max(24, Math.min(L.fsMax, porLargura, porAltura));
   const LH = FS * 1.6;
   const TOPO = 34;
-  const h = Math.min(900, Math.max(420, BARRA + TOPO * 2 + linhas.length * LH));
-  return { FS, LH, CW: FS * 0.55, ESQ, TOPO, ED: { x: ED_X, y: ED_Y, w: ED_W, h } };
+  const h = Math.min(L.ed.hMax, Math.max(L.ed.hMin, BARRA + TOPO * 2 + linhas.length * LH));
+  return { FS, LH, CW: FS * 0.55, ESQ, TOPO, ED: { x: L.ed.x, y: L.ed.y, w: L.ed.w, h } };
 }
 
 // o comando que aparece no terminal, como se a pessoa rodasse o programa
@@ -125,25 +164,23 @@ function comandoRodar(linguagem: string, arquivo: string) {
 
 const ativo = (p: Passo, t: number) => t >= p.inicio && t < p.inicio + p.duracao;
 
-export const Codigo: React.FC<PropsCodigo> = ({
-  narracao,
-  musica,
-  palavras,
-  codigo,
-  arquivo = "Main.java",
-  linguagem = "java",
-  tituloTela = "",
-  marca = "",
-  passos,
-  efeitos = [],
+// ---------------------------------------------------------------- um código na tela (com zoom, rótulo, cartões)
+const Cena: React.FC<{ bloco: Bloco; fimBloco: number; passos: Passo[]; linguagem: string; L: Layout }> = ({
+  bloco,
+  fimBloco,
+  passos: todos,
+  linguagem,
+  L,
 }) => {
   const frame = useCurrentFrame();
-  const { fps, durationInFrames } = useVideoConfig();
+  const { fps } = useVideoConfig();
   const t = frame / fps;
-  const linhas = useMemo(() => codigo.split("\n"), [codigo]);
+  const arquivo = bloco.arquivo || "Main.java";
+  const passos = todos.filter((p) => p.inicio >= bloco.inicio - 0.01 && p.inicio < fimBloco);
+  const linhas = useMemo(() => bloco.codigo.split("\n"), [bloco.codigo]);
   const cores = useMemo(() => linhas.map(colorir), [linhas]);
-  const { FS, LH, CW, ESQ, TOPO, ED } = useMemo(() => medidas(linhas), [linhas]);
-  const abaixo = ED.y + ED.h + 40; // onde ficam a pergunta, o terminal e o cartão final
+  const { FS, LH, CW, ESQ, TOPO, ED } = useMemo(() => medidas(linhas, L), [linhas, L]);
+  const ladoY = L.lado.y(ED.y + ED.h, ED.y);
 
   // ---- digitação: o recuo aparece de uma vez; só o texto é "digitado"
   const digitar = passos.find((p) => p.tipo === "digitar");
@@ -184,7 +221,7 @@ export const Codigo: React.FC<PropsCodigo> = ({
     return { li, col, tam };
   };
   const alvo = posTrecho(foco || ultimoFoco);
-  const ESCALA = 1.75;
+  const ESCALA = L.deitado ? 1.6 : 1.75;
   const corpoH = ED.h - BARRA;
   const ox = alvo ? ESQ + (alvo.col + alvo.tam / 2) * CW : ED.w / 2;
   const oy = alvo ? TOPO + alvo.li * LH + LH / 2 : corpoH / 2;
@@ -194,19 +231,18 @@ export const Codigo: React.FC<PropsCodigo> = ({
   const rotulo = passos.find((p) => p.tipo === "rotulo" && ativo(p, t));
   const posRotulo = posTrecho(rotulo);
   const pergunta = passos.find((p) => p.tipo === "pergunta" && ativo(p, t));
-  const saida = passos.find((p) => p.tipo === "saida" && t >= p.inicio);
+  const saida = [...passos].reverse().find((p) => p.tipo === "saida" && t >= p.inicio);
   const fim = passos.find((p) => p.tipo === "fim" && t >= p.inicio);
-
   const entrada = (p: Passo) => spring({ frame: Math.round((t - p.inicio) * fps), fps, config: { damping: 14 } });
+  const nLinhasSaida = (saida?.linhas || []).length;
+  const saidaEmColuna = L.deitado || (saida?.linhas || []).some((l) => l.includes(" "));
+  // a letra do terminal diminui para a linha mais comprida caber (até 18 px)
+  const larguraSaida = (L.deitado ? L.lado.w : ED.w) - 64;
+  const maiorSaida = Math.max(1, ...(saida?.linhas || []).map((l) => l.length));
+  const fsSaida = Math.max(18, Math.min(L.deitado ? 30 : 34, larguraSaida / (maiorSaida * 0.56)));
 
   return (
-    <AbsoluteFill style={{ background: "radial-gradient(circle at 50% 30%, #23272F 0%, #0E1015 75%)" }}>
-      {/* marca e título */}
-      <div style={{ position: "absolute", top: 90, width: "100%", textAlign: "center", fontFamily: "'Arial Black', sans-serif",
-        fontSize: 30, letterSpacing: 3, color: CORES.creme, opacity: 0.75 }}>{marca}</div>
-      <div style={{ position: "absolute", top: 165, width: "100%", textAlign: "center", fontFamily: "'Arial Black', sans-serif",
-        fontSize: 64, color: CORES.destaque, textShadow: "0 4px 20px rgba(0,0,0,0.6)" }}>{tituloTela}</div>
-
+    <>
       {/* janela do editor */}
       <div style={{ position: "absolute", left: ED.x, top: ED.y, width: ED.w, height: ED.h, borderRadius: 22,
         background: COR.fundo, boxShadow: "0 30px 80px rgba(0,0,0,0.55)", overflow: "hidden" }}>
@@ -218,7 +254,6 @@ export const Codigo: React.FC<PropsCodigo> = ({
         </div>
         <div style={{ position: "relative", height: corpoH, overflow: "hidden" }}>
           <div style={{ position: "absolute", inset: 0, transformOrigin: `${ox}px ${oy}px`, transform: transformar }}>
-            {/* destaque do trecho em foco */}
             {alvo && zoom > 0.02 ? (
               <>
                 <div style={{ position: "absolute", top: TOPO + alvo.li * LH + 2, left: ESQ + alvo.col * CW - 8,
@@ -249,7 +284,6 @@ export const Codigo: React.FC<PropsCodigo> = ({
                 </div>
               );
             })}
-            {/* rótulo embaixo do trecho (aumenta junto com o zoom) */}
             {rotulo && posRotulo ? (
               <div style={{ position: "absolute", top: TOPO + (posRotulo.li + 1) * LH + 12,
                 left: ESQ + (posRotulo.col + posRotulo.tam / 2) * CW, transform: `translateX(-50%) scale(${entrada(rotulo)})`,
@@ -266,13 +300,12 @@ export const Codigo: React.FC<PropsCodigo> = ({
 
       {/* pergunta para quem assiste */}
       {pergunta ? (
-        <div style={{ position: "absolute", left: 90, right: 90, top: abaixo, padding: "34px 40px", borderRadius: 26,
-          background: "#FFD23F", color: "#111", display: "flex", alignItems: "center", gap: 28,
-          transform: `scale(${entrada(pergunta)})`, boxShadow: "0 20px 60px rgba(0,0,0,0.5)" }}>
+        <div style={{ position: "absolute", left: L.lado.x, width: L.lado.w, top: ladoY, padding: "34px 40px",
+          borderRadius: 26, background: "#FFD23F", color: "#111", display: "flex", alignItems: "center", gap: 28,
+          boxSizing: "border-box", transform: `scale(${entrada(pergunta)})`, boxShadow: "0 20px 60px rgba(0,0,0,0.5)" }}>
           <div style={{ width: 96, height: 96, borderRadius: 48, background: "#111", color: "#FFD23F", display: "flex",
-            alignItems: "center", justifyContent: "center", fontFamily: "'Arial Black', sans-serif", fontSize: 66, flexShrink: 0 }}>?</div>
-          <div style={{ fontFamily: "'Arial Black', sans-serif", fontSize: 52, lineHeight: 1.15 }}>{pergunta.texto}</div>
-          {/* tempo para pensar */}
+            alignItems: "center", justifyContent: "center", fontFamily: TITULO_FONTE, fontSize: 66, flexShrink: 0 }}>?</div>
+          <div style={{ fontFamily: TITULO_FONTE, fontSize: L.deitado ? 44 : 52, lineHeight: 1.15 }}>{pergunta.texto}</div>
           <div style={{ position: "absolute", left: 30, right: 30, bottom: 14, height: 8, borderRadius: 4, background: "rgba(0,0,0,0.15)" }}>
             <div style={{ height: "100%", borderRadius: 4, background: "#111",
               width: `${100 * (1 - Math.min(1, (t - pergunta.inicio) / pergunta.duracao))}%` }} />
@@ -280,33 +313,97 @@ export const Codigo: React.FC<PropsCodigo> = ({
         </div>
       ) : null}
 
-      {/* saída do terminal */}
+      {/* saída do terminal (no vídeo deitado fica embaixo da pergunta, na coluna da direita) */}
       {saida && !fim ? (
-        <div style={{ position: "absolute", left: 40, width: 1000, top: abaixo, borderRadius: 18, background: "#0B0D10",
-          border: "2px solid #2A2F38", padding: "18px 30px", fontFamily: FONTE_CODIGO, fontSize: 34, color: "#C8F7C5",
+        <div style={{ position: "absolute", left: L.deitado ? L.lado.x : ED.x, width: L.deitado ? L.lado.w : ED.w,
+          top: L.deitado ? ladoY + (pergunta ? 220 : 0) : ladoY, borderRadius: 18, background: "#0B0D10", boxSizing: "border-box",
+          border: "2px solid #2A2F38", padding: "18px 30px", fontFamily: FONTE_CODIGO, fontSize: fsSaida, color: "#C8F7C5",
           opacity: interpolate(t, [saida.inicio, saida.inicio + 0.3], [0, 1], { extrapolateRight: "clamp" }) }}>
           <div style={{ color: "#6B7380", fontSize: 24, marginBottom: 6 }}>$ {comandoRodar(linguagem, arquivo)}</div>
-          <div style={{ display: "flex", gap: (saida.linhas || []).some((l) => l.includes(" ")) ? 4 : 34,
-            flexDirection: (saida.linhas || []).some((l) => l.includes(" ")) ? "column" : "row" }}>
+          <div style={{ display: "flex", gap: saidaEmColuna ? 4 : 34, flexDirection: saidaEmColuna ? "column" : "row" }}>
             {(saida.linhas || []).map((l, k) => {
-              const quando = saida.inicio + (k * saida.duracao * 0.75) / Math.max(1, (saida.linhas || []).length);
+              const quando = saida.inicio + (k * saida.duracao * 0.75) / Math.max(1, nLinhasSaida);
               return t >= quando ? (
-                <span key={k} style={{ opacity: interpolate(t, [quando, quando + 0.15], [0, 1], { extrapolateRight: "clamp" }) }}>{l}</span>
+                <span key={k} style={{ whiteSpace: "pre",
+                  opacity: interpolate(t, [quando, quando + 0.15], [0, 1], { extrapolateRight: "clamp" }) }}>{l}</span>
               ) : null;
             })}
           </div>
         </div>
       ) : null}
 
-      {/* fim */}
       {fim ? (
-        <div style={{ position: "absolute", left: 90, right: 90, top: abaixo, padding: "30px 36px", borderRadius: 26,
-          background: CORES.destaque, color: "#111", textAlign: "center", fontFamily: "'Arial Black', sans-serif",
-          fontSize: 54, transform: `scale(${entrada(fim)})` }}>{fim.texto}</div>
+        <div style={{ position: "absolute", left: L.lado.x, width: L.lado.w, top: ladoY, padding: "30px 36px",
+          borderRadius: 26, background: CORES.destaque, color: "#111", textAlign: "center", fontFamily: TITULO_FONTE,
+          boxSizing: "border-box", fontSize: L.deitado ? 46 : 54, transform: `scale(${entrada(fim)})` }}>{fim.texto}</div>
       ) : null}
+    </>
+  );
+};
 
-      <Legendas palavras={palavras} estilo={{ palavrasPorBloco: 3, tamanho: 70, contorno: 8,
-        posicao: { top: "75%", left: 60, right: 60 } }} />
+// ---------------------------------------------------------------- cartão no começo de cada capítulo
+const CartaoCapitulo: React.FC<{ bloco: Bloco }> = ({ bloco }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const t = frame / fps - bloco.inicio;
+  if (t < 0 || t > 2.2) return null;
+  const op = interpolate(t, [0, 0.25, 1.7, 2.2], [0, 1, 1, 0], { extrapolateRight: "clamp" });
+  const sobe = spring({ frame: Math.round(t * fps), fps, config: { damping: 16 } });
+  return (
+    <AbsoluteFill style={{ background: "rgba(14,16,21,0.92)", opacity: op, justifyContent: "center", alignItems: "center" }}>
+      <div style={{ transform: `translateY(${(1 - sobe) * 40}px)`, textAlign: "center", fontFamily: TITULO_FONTE }}>
+        {bloco.numero ? (
+          <div style={{ display: "inline-block", background: CORES.destaque, color: "#111", fontSize: 64, padding: "4px 34px",
+            borderRadius: 16, marginBottom: 26 }}>{bloco.numero}</div>
+        ) : null}
+        <div style={{ color: "#fff", fontSize: 84 }}>{bloco.titulo}</div>
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+export const Codigo: React.FC<PropsCodigo> = ({
+  narracao,
+  musica,
+  palavras,
+  codigo = "",
+  blocos,
+  arquivo = "Main.java",
+  linguagem = "java",
+  tituloTela = "",
+  marca = "",
+  passos,
+  efeitos = [],
+}) => {
+  const frame = useCurrentFrame();
+  const { fps, durationInFrames, width, height } = useVideoConfig();
+  const t = frame / fps;
+  const L = width > height ? DEITADO : EM_PE;
+  const lista: Bloco[] = blocos && blocos.length ? blocos : [{ inicio: 0, codigo, arquivo }];
+  let i = 0;
+  while (i + 1 < lista.length && t >= lista[i + 1].inicio) i++;
+  const bloco = lista[i];
+  const fimBloco = i + 1 < lista.length ? lista[i + 1].inicio : Infinity;
+  const comCapitulos = lista.length > 1;
+
+  return (
+    <AbsoluteFill style={{ background: "radial-gradient(circle at 50% 30%, #23272F 0%, #0E1015 75%)" }}>
+      <div style={{ position: "absolute", fontFamily: TITULO_FONTE, letterSpacing: 3, color: CORES.creme, opacity: 0.75,
+        ...L.marca }}>{marca}</div>
+      <div style={{ position: "absolute", fontFamily: TITULO_FONTE, color: CORES.destaque,
+        textShadow: "0 4px 20px rgba(0,0,0,0.6)", ...L.titulo }}>
+        {tituloTela}
+        {comCapitulos && bloco.titulo ? (
+          <span style={{ color: "#fff", fontSize: "0.62em", marginLeft: 24 }}>
+            {bloco.numero ? `${bloco.numero}. ` : ""}{bloco.titulo}
+          </span>
+        ) : null}
+      </div>
+
+      <Cena key={i} bloco={bloco} fimBloco={fimBloco} passos={passos} linguagem={linguagem} L={L} />
+      {comCapitulos ? <CartaoCapitulo bloco={bloco} /> : null}
+
+      <Legendas palavras={palavras} estilo={L.legenda} />
 
       <div style={{ position: "absolute", bottom: 0, left: 0, height: 10, background: CORES.destaque,
         width: `${(frame / durationInFrames) * 100}%` }} />

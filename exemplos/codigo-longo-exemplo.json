@@ -1,0 +1,41 @@
+{
+  "slug": "exemplo-lacos-java",
+  "formato": "longo",
+  "linguagem": "java",
+  "tituloTela": "JAVA · LAÇOS",
+  "marca": "",
+  "capa": "LAÇOS EM JAVA",
+  "capaLinha": 3,
+  "capitulos": [
+    {
+      "titulo": "O laço for",
+      "arquivo": "Contador.java",
+      "codigo": "public class Contador {\n    public static void main(String[] args) {\n        for (int i = 1; i <= 3; i++) {\n            System.out.println(\"Volta \" + i);\n        }\n    }\n}",
+      "segmentos": [
+        {"texto": "Repetir uma tarefa é uma das coisas que mais fazemos em programação. E o jeito mais comum é o for.", "acoes": [{"tipo": "digitar"}]},
+        {"texto": "Repara nessa linha: ela tem três partes, separadas por ponto e vírgula.", "acoes": [{"tipo": "foco", "linha": 3, "trecho": "int i = 1; i <= 3; i++"}]},
+        {"texto": "Quantas vezes você acha que esse laço vai rodar?", "acoes": [{"tipo": "pergunta", "texto": "Quantas voltas?"}], "pausaDepois": true},
+        {"texto": "O i começa em um, o laço continua enquanto o i for menor ou igual a três, e o i mais mais soma um a cada volta.", "acoes": [{"tipo": "rotulo", "linha": 3, "trecho": "i <= 3", "texto": "enquanto i <= 3"}]},
+        {"texto": "Então são três voltas: volta um, volta dois e volta três.", "acoes": [{"tipo": "geral"}, {"tipo": "saida", "linhas": ["Volta 1", "Volta 2", "Volta 3"], "atraso": 0.5}]}
+      ]
+    },
+    {
+      "titulo": "O laço while",
+      "arquivo": "Contagem.java",
+      "codigo": "public class Contagem {\n    public static void main(String[] args) {\n        int n = 3;\n        while (n > 0) {\n            System.out.println(n);\n            n--;\n        }\n    }\n}",
+      "segmentos": [
+        {"texto": "Agora o while. Ele repete enquanto uma condição for verdadeira.", "acoes": [{"tipo": "digitar"}]},
+        {"texto": "Aqui a condição é n maior que zero.", "acoes": [{"tipo": "foco", "linha": 4, "trecho": "n > 0"}]},
+        {"texto": "E se a gente esquecer essa linha aqui, o que acontece?", "acoes": [{"tipo": "foco", "linha": 6, "trecho": "n--"}, {"tipo": "pergunta", "texto": "E sem o n--?"}], "pausaDepois": true},
+        {"texto": "O n nunca diminui, a condição nunca fica falsa, e o laço roda para sempre. É o famoso laço infinito.", "acoes": [{"tipo": "rotulo", "linha": 6, "trecho": "n--", "texto": "n = n - 1"}]},
+        {"texto": "Com ele, a contagem fica três, dois, um, e o laço para.", "acoes": [{"tipo": "geral"}, {"tipo": "saida", "linhas": ["3", "2", "1"], "atraso": 0.5}]},
+        {"texto": "Agora você já sabe a diferença entre for e while. Se inscreve para aprender mais!", "acoes": [{"tipo": "fim", "texto": "Inscreva-se"}]}
+      ]
+    }
+  ],
+  "publicacao": {
+    "titulo": "Laços em Java: for e while explicados 🔁",
+    "descricao": "Aprenda como funcionam os laços for e while em Java, com exemplos simples. Você vai entender as três partes do for e por que esquecer o n-- cria um laço infinito.",
+    "hashtags": ["java", "programacao", "logicadeprogramacao", "aprenderaprogramar", "lacofor", "while", "programadoriniciante", "dev"]
+  }
+}

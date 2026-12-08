@@ -770,7 +770,10 @@ Regras:
    seguir o canal.
 3. "linha" começa em 1, e "trecho" precisa ser um pedaço EXATO daquela linha (copie os caracteres).
 4. Na fala ("texto"), escreva os símbolos como se fala: "i mais mais", "menor que", "igual igual",
-   "ponto", "abre parênteses"; nada de símbolo de código na fala.
+   "ponto", "abre parênteses"; nada de símbolo de código na fala. As palavras da linguagem (if, else, for,
+   while, print, return, true, false, class, String...) ficam em INGLÊS, escritas como no código, sem
+   traduzir nem aportuguesar ("o if", não "o se" nem "o íf"); a voz lê essas palavras com pronúncia de inglês.
+   Para explicar o sentido, pode completar: "o if, que quer dizer se".
 5. "saida" só se você tiver certeza da saída exata do programa; cada item de "linhas" é uma linha impressa
    (até 8). Se o programa não imprime nada, não use "saida".
 6. Se o código tiver erro (não compila, ou não faz o que a pessoa disse), NÃO corrija: anote em "avisos"
@@ -843,15 +846,118 @@ def rodar_python(codigo):
     return [l.rstrip() for l in r.stdout.rstrip("\n").split("\n")] if r.stdout.strip() else [], None
 
 
+PROMPT_CODIGO_LONGO = """Você escreve roteiros de VÍDEOS LONGOS de programação (deitados, 16:9) para {canal}, em português do Brasil.
+Estilo do canal: um código na tela, zoom no detalhe, a pergunta "você sabe o que isso faz?", pausa para pensar
+e a explicação simples. O vídeo longo é o mesmo estilo, dividido em capítulos. Público: iniciantes e estudantes.
+
+Assunto: {conceito}
+Linguagem: {linguagem}
+{referencia}
+Leia exemplos/codigo-longo-exemplo.json e responda com um roteiro na MESMA estrutura, em JSON.
+Regras:
+1. 4 a 6 capítulos, do mais simples ao mais avançado, com 5 a 9 minutos de fala no total. Cada capítulo tem
+   "titulo" (2 a 4 palavras), "arquivo" (nome de arquivo que combine), "codigo" e "segmentos" (6 a 12).
+2. "codigo" de cada capítulo: um programa completo e correto, de 4 a 16 linhas, com no máximo 60 caracteres por
+   linha (recuo de 4 espaços), que roda sem entrada do teclado, com nomes de variáveis em português. Cada
+   capítulo mostra uma coisa nova; de preferência, imprime algo (para usar "saida").
+3. Em cada capítulo: "digitar" no primeiro segmento; "foco" nos trechos que a fala explica; pelo menos uma
+   "pergunta" (texto curto, até ~30 caracteres, com "pausaDepois": true no mesmo segmento) e um "rotulo" (até
+   ~18 caracteres); "saida" só com a saída EXATA do programa (até 8 linhas); "geral" para voltar ao código todo.
+4. O primeiro capítulo começa com um gancho (por que esse assunto importa); o último termina com um resumo
+   e uma ação "fim" (chamada curta para se inscrever).
+5. "linha" começa em 1 dentro do código daquele capítulo, e "trecho" precisa ser um pedaço EXATO da linha.
+6. Na fala ("texto"), escreva os símbolos como se fala ("i mais mais", "menor que", "igual igual"); nada de
+   símbolo de código na fala. As palavras da linguagem (if, else, for, while, print, return, true, false,
+   class, String...) ficam em INGLÊS, como no código, sem traduzir nem aportuguesar ("o if", não "o se");
+   para explicar o sentido, pode completar: "o if, que quer dizer se". Frases curtas e naturais.
+7. Nada de emoji nos textos da tela ("pergunta", "rotulo", "fim").
+8. "tituloTela": linguagem e assunto em MAIÚSCULAS (ex.: "JAVA · LAÇOS"). "capa": 2 a 4 palavras para a
+   thumbnail (ex.: "LAÇOS EM JAVA"). "capaLinha": a linha do código do 1º capítulo que melhor mostra o assunto.
+9. "publicacao": "titulo" (até 70 caracteres, com 1 emoji, promessa clara ou pergunta), "descricao" (3 a 5 frases
+   sobre o que a pessoa vai aprender) e "hashtags" (8 a 12, sem #, de programação e da linguagem).
+10. Se algo do pedido estiver errado ou confuso, anote em "avisos" (frases curtas em português).
+11. "slug": curto, minúsculas, sem acento, com hífens.
+Responda SOMENTE com o JSON: {{"slug": "...", "tituloTela": "...", "capa": "...", "capaLinha": 2,
+"capitulos": [{{"titulo": "...", "arquivo": "...", "codigo": "...", "segmentos": [...]}}],
+"publicacao": {{...}}, "avisos": ["..."]}}"""
+
+ACOES_CODIGO = ("digitar", "foco", "pergunta", "rotulo", "saida", "geral", "fim")
+
+
+def normalizar_codigo(codigo):
+    return str(codigo or "").replace("\r\n", "\n").replace("\t", "    ").strip("\n")
+
+
+def conferir_segmentos(segmentos, codigo, linguagem, avisos, nome=""):
+    """Limpa as ações de um código: cada destaque precisa existir no código (se a linha veio errada, procura
+    o trecho), tira emoji dos textos da tela e, em Python, roda o código e põe a saída de verdade no terminal."""
+    linhas = codigo.split("\n")
+    for s in segmentos:
+        boas = []
+        for a in s.get("acoes") or []:
+            if not isinstance(a, dict) or a.get("tipo") not in ACOES_CODIGO:
+                continue
+            if a["tipo"] in ("foco", "rotulo"):
+                trecho = str(a.get("trecho") or "")
+                try:
+                    n = int(a.get("linha") or 0)
+                except (TypeError, ValueError):
+                    n = 0
+                if not (1 <= n <= len(linhas) and trecho and trecho in linhas[n - 1]):
+                    achou = next((i + 1 for i, l in enumerate(linhas) if trecho and trecho in l), None)
+                    if not achou:
+                        continue
+                    a["linha"] = achou
+            if isinstance(a.get("texto"), str):  # emoji na tela do código sai como contorno
+                a["texto"] = re.sub(r"[\U0001F000-\U0001FAFF☀-➿️]", "", a["texto"]).strip()
+            boas.append(a)
+        s["acoes"] = boas
+    if segmentos and not any(a["tipo"] == "digitar" for s in segmentos for a in s["acoes"]):
+        segmentos[0]["acoes"].insert(0, {"tipo": "digitar"})
+    if linguagem == "python":  # roda o código: o terminal do vídeo mostra a saída de verdade
+        (RAIZ / "trabalho").mkdir(exist_ok=True)
+        real, erro = rodar_python(codigo)
+        if erro:
+            avisos.append(f"O código{(' de ' + nome) if nome else ''} deu erro ao rodar: {erro}")
+        for s in segmentos:
+            for a in list(s["acoes"]):
+                if a["tipo"] != "saida":
+                    continue
+                if erro or not real or len(real) > 8:
+                    s["acoes"].remove(a)  # sem saída confiável para mostrar
+                elif a.get("linhas") != real:
+                    a["linhas"] = real
+
+
+def slug_livre(r, pub):
+    slug = re.sub(r"[^a-z0-9-]", "", gv_hashtag_slug(str(r.get("slug") or pub["titulo"])))[:50].strip("-") or "codigo"
+    base, k = slug, 2
+    while (SAIDA / slug).exists() or (CODIGOS / f"{slug}.json").exists():
+        slug, k = f"{base}-{k}", k + 1
+    return slug
+
+
+def publicacao_codigo(pub, max_tags=10):
+    return {"titulo": str(pub["titulo"])[:100], "descricao": str(pub.get("descricao", ""))[:1500],
+            "hashtags": [str(h) for h in (pub.get("hashtags") or [])][:max_tags]}
+
+
+def salvar_e_seguir(roteiro, avisos):
+    CODIGOS.mkdir(exist_ok=True)
+    slug = roteiro["slug"]
+    (CODIGOS / f"{slug}.json").write_text(json.dumps(roteiro, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    cmd = [sys.executable, "-I", "-u", "pipeline/gerar_codigo.py", f"codigo/{slug}.json"]
+    return {"slug": slug, "avisos": avisos, "seguir": {"tipo": "codigo", "alvo": slug, "comando": cmd}}
+
+
 def ao_terminar_codigo(codigo, linguagem, voz, marca):
-    """Confere o roteiro do Claude (cada destaque precisa existir no código) e já encadeia o vídeo.
+    """Short: confere o roteiro do Claude e já encadeia o vídeo.
     codigo=None: o Claude escreveu o código (modo "só o assunto")."""
     def tratar(resposta):
         nonlocal codigo
         r = extrair_json(resposta)
-        escrito_pelo_claude = codigo is None
-        if escrito_pelo_claude:
-            codigo = str(r.get("codigo") or "").replace("\r\n", "\n").replace("\t", "    ").strip("\n")
+        if codigo is None:
+            codigo = normalizar_codigo(r.get("codigo"))
             ls = codigo.split("\n")
             if len(codigo.strip()) < 10 or len(ls) > 25 or max(len(l) for l in ls) > 80:
                 raise ValueError("o código que o Claude escreveu veio vazio ou grande demais; tente de novo")
@@ -859,60 +965,56 @@ def ao_terminar_codigo(codigo, linguagem, voz, marca):
         pub = r.get("publicacao") or {}
         if len(segmentos) < 3 or not pub.get("titulo"):
             raise ValueError("o roteiro veio incompleto")
-        linhas = codigo.split("\n")
         avisos = [str(a)[:300] for a in (r.get("avisos") or []) if str(a).strip()][:6]
-        for s in segmentos:
-            boas = []
-            for a in s.get("acoes") or []:
-                if not isinstance(a, dict) or a.get("tipo") not in (
-                        "digitar", "foco", "pergunta", "rotulo", "saida", "geral", "fim"):
-                    continue
-                if a["tipo"] in ("foco", "rotulo"):
-                    trecho = str(a.get("trecho") or "")
-                    n = int(a.get("linha") or 0)
-                    if not (1 <= n <= len(linhas) and trecho and trecho in linhas[n - 1]):
-                        # a linha veio errada: procura o trecho no código todo
-                        achou = next((i + 1 for i, l in enumerate(linhas) if trecho and trecho in l), None)
-                        if not achou:
-                            continue
-                        a["linha"] = achou
-                boas.append(a)
-            s["acoes"] = boas
-            for a in boas:  # emoji na tela do código sai como contorno (a fonte do vídeo não tem cor)
-                if isinstance(a.get("texto"), str):
-                    a["texto"] = re.sub(r"[🀀-🫿☀-➿️]", "", a["texto"]).strip()
-        if not any(a["tipo"] == "digitar" for s in segmentos for a in s["acoes"]):
-            segmentos[0]["acoes"].insert(0, {"tipo": "digitar"})
-        if linguagem == "python":  # roda o código: o terminal do vídeo mostra a saída de verdade
-            (CODIGOS.parent / "trabalho").mkdir(exist_ok=True)
-            real, erro = rodar_python(codigo)
-            if erro:
-                avisos.append(f"O código deu erro ao rodar: {erro}")
-            for s in segmentos:
-                for a in list(s["acoes"]):
-                    if a["tipo"] != "saida":
-                        continue
-                    if erro or not real or len(real) > 8:
-                        s["acoes"].remove(a)  # sem saída confiável para mostrar
-                    elif a.get("linhas") != real:
-                        a["linhas"] = real
+        conferir_segmentos(segmentos, codigo, linguagem, avisos)
         nome, arquivo = LINGUAGENS.get(linguagem, LINGUAGENS["outra"])
-        slug = re.sub(r"[^a-z0-9-]", "", gv_hashtag_slug(str(r.get("slug") or pub["titulo"])))[:50].strip("-") or "codigo"
-        base, k = slug, 2
-        while (SAIDA / slug).exists() or (CODIGOS / f"{slug}.json").exists():
-            slug, k = f"{base}-{k}", k + 1
         roteiro = {
-            "slug": slug, "formato": "short", "linguagem": linguagem, "voz": voz,
+            "slug": slug_livre(r, pub), "formato": "short", "linguagem": linguagem, "voz": voz,
             "arquivo": str(r.get("arquivo") or arquivo)[:40], "tituloTela": str(r.get("tituloTela") or nome.upper())[:40],
             "marca": marca.upper(), "codigo": codigo, "segmentos": segmentos,
-            "publicacao": {"titulo": str(pub["titulo"])[:100], "descricao": str(pub.get("descricao", ""))[:1500],
-                           "hashtags": [str(h) for h in (pub.get("hashtags") or [])][:10]},
-            "avisos": avisos,
+            "publicacao": publicacao_codigo(pub), "avisos": avisos,
         }
-        CODIGOS.mkdir(exist_ok=True)
-        (CODIGOS / f"{slug}.json").write_text(json.dumps(roteiro, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        cmd = [sys.executable, "-I", "-u", "pipeline/gerar_codigo.py", f"codigo/{slug}.json"]
-        return {"slug": slug, "avisos": avisos, "seguir": {"tipo": "codigo", "alvo": slug, "comando": cmd}}
+        return salvar_e_seguir(roteiro, avisos)
+    return tratar
+
+
+def ao_terminar_codigo_longo(linguagem, voz, marca):
+    """Vídeo longo: confere cada capítulo (código, destaques, saída) e já encadeia o vídeo."""
+    def tratar(resposta):
+        r = extrair_json(resposta)
+        pub = r.get("publicacao") or {}
+        avisos = [str(a)[:300] for a in (r.get("avisos") or []) if str(a).strip()][:6]
+        nome, arquivo = LINGUAGENS.get(linguagem, LINGUAGENS["outra"])
+        capitulos = []
+        for cap in r.get("capitulos") or []:
+            if not isinstance(cap, dict):
+                continue
+            codigo = normalizar_codigo(cap.get("codigo"))
+            ls = codigo.split("\n")
+            segmentos = [s for s in (cap.get("segmentos") or [])
+                         if isinstance(s, dict) and str(s.get("texto", "")).strip()]
+            if len(codigo.strip()) < 10 or len(segmentos) < 2:
+                continue
+            if len(ls) > 24 or max(len(l) for l in ls) > 80:
+                avisos.append(f"O código do capítulo \"{cap.get('titulo', '')}\" ficou grande e foi deixado de fora.")
+                continue
+            titulo = str(cap.get("titulo") or f"Parte {len(capitulos) + 1}")[:40]
+            conferir_segmentos(segmentos, codigo, linguagem, avisos, nome=titulo)
+            capitulos.append({"titulo": titulo, "arquivo": str(cap.get("arquivo") or arquivo)[:40],
+                              "codigo": codigo, "segmentos": segmentos})
+        if len(capitulos) < 2 or not pub.get("titulo"):
+            raise ValueError("o roteiro do vídeo longo veio incompleto; tente de novo")
+        try:
+            capa_linha = int(r.get("capaLinha") or 0) or None
+        except (TypeError, ValueError):
+            capa_linha = None
+        roteiro = {
+            "slug": slug_livre(r, pub), "formato": "longo", "linguagem": linguagem, "voz": voz,
+            "tituloTela": str(r.get("tituloTela") or nome.upper())[:40], "marca": marca.upper(),
+            "capa": str(r.get("capa") or r.get("tituloTela") or "")[:40], "capaLinha": capa_linha,
+            "capitulos": capitulos, "publicacao": publicacao_codigo(pub, 15), "avisos": avisos[:8],
+        }
+        return salvar_e_seguir(roteiro, avisos[:8])
     return tratar
 
 
@@ -1500,6 +1602,17 @@ class Painel(BaseHTTPRequestHandler):
             if not cmd:
                 return self.erro("não achei o Claude Code neste computador", 500)
             nome_ling = LINGUAGENS[linguagem][0] or "uma linguagem popular para iniciantes"
+            canal_txt = f'o canal "{marca}"' if marca else "um canal do YouTube"
+            if dados.get("formato") == "longo":  # vídeo longo: o Claude escreve um código por capítulo
+                referencia = ""
+                if not so_assunto and codigo.strip():
+                    referencia = ("A pessoa mandou este código como referência (use como base de um capítulo, "
+                                  f"sem mudar o que ele faz):\n====\n{codigo}\n====\n")
+                prompt = PROMPT_CODIGO_LONGO.format(canal=canal_txt, conceito=conceito, linguagem=nome_ling,
+                                                    referencia=referencia)
+                ok = TAREFA.iniciar("codigotextos", conceito[:60], cmd, entrada=prompt,
+                                    ao_terminar=ao_terminar_codigo_longo(linguagem, voz, marca))
+                return self.responder({"ok": ok}) if ok else self.erro("já tem uma tarefa rodando", 409)
             if so_assunto:
                 bloco, regra, campo = BLOCO_CODIGO_CLAUDE.format(linguagem=nome_ling), REGRA_CODIGO_CLAUDE, ' "codigo": "...",'
             else:

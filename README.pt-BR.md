@@ -198,7 +198,7 @@ você escolhe um e ele escreve o roteiro e gera o vídeo. Para mudar o visual do
 
 ### Vídeos de sons relaxantes
 
-No painel: **Novo vídeo → 🌧️ Sons relaxantes**. Escolha os sons (com botão para ouvir) e a duração
+No painel: aba **🌧️ Sons relaxantes**. Escolha os sons (com botão para ouvir) e a duração
 (30 min a 3 horas) e clique em Criar vídeo. Pelo terminal:
 
 ```bash

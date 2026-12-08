@@ -373,6 +373,8 @@
     </div>
     <nav>
       <button data-aba="novo"><span class="ico" aria-hidden="true">✨</span>Novo vídeo</button>
+      <button data-aba="codigo"><span class="ico" aria-hidden="true">💻</span>Programação</button>
+      <button data-aba="sons"><span class="ico" aria-hidden="true">🌧️</span>Sons relaxantes</button>
       <button data-aba="cortes"><span class="ico" aria-hidden="true">✂️</span>Cortes</button>
       <button data-aba="dublar"><span class="ico" aria-hidden="true">🎙️</span>Dublar meu vídeo</button>
       <button data-aba="videos" class="ativo"><span class="ico" aria-hidden="true">🎬</span>Vídeos prontos</button>
@@ -451,91 +453,6 @@
     <div class="formatos modos" role="radiogroup" aria-label="Como criar o vídeo">
       <label><input type="radio" name="modo" value="ideias" checked> 💡 Pedir ideias ao Claude</label>
       <label><input type="radio" name="modo" value="pronto"> 📋 Já tenho o roteiro</label>
-      <label><input type="radio" name="modo" value="relax"> 🌧️ Sons relaxantes</label>
-      <label><input type="radio" name="modo" value="codigo"> 💻 Vídeo de código</label>
-    </div>
-    <div class="pedido cartao" id="modo-codigo" hidden>
-      <h2>Short de programação</h2>
-      <p class="sub">O código é digitado na tela, a câmera dá zoom no trecho, aparece a pergunta ("você sabe o que
-        isso faz?") e vem a explicação. Diga só o assunto (o Claude escreve o código) ou cole o seu código.</p>
-      <div class="pronto-opcoes">
-        <div><span class="rotulo">Como começar</span>
-          <div class="formatos" role="radiogroup">
-            <label><input type="radio" name="codigo-modo" value="assunto" checked> ✍️ Só o assunto (o Claude escreve o código)</label>
-            <label><input type="radio" name="codigo-modo" value="codigo"> 📋 Tenho o código</label>
-          </div></div>
-        <div><span class="rotulo">Linguagem</span>
-          <div class="formatos" role="radiogroup">
-            <label><input type="radio" name="codigo-ling" value="java" checked> Java</label>
-            <label><input type="radio" name="codigo-ling" value="python"> Python</label>
-            <label><input type="radio" name="codigo-ling" value="javascript"> JavaScript</label>
-            <label><input type="radio" name="codigo-ling" value="csharp"> C#</label>
-            <label><input type="radio" name="codigo-ling" value="c"> C</label>
-            <label><input type="radio" name="codigo-ling" value="outra"> Outra</label>
-          </div></div>
-        <div><span class="rotulo" id="codigo-conceito-rotulo">Sobre o que é o vídeo?</span>
-          <input type="text" id="codigo-conceito" maxlength="300" placeholder="Ex.: fale sobre if/else">
-          <div style="display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap">
-            <button type="button" class="leve" id="codigo-sugerir">💡 Sugerir assuntos</button>
-            <span class="sinais">O Claude sugere 6 ideias para a linguagem escolhida, sem repetir as que você já fez.</span>
-          </div>
-          <div id="codigo-ideias" class="angulos" style="margin-top:12px"></div></div>
-        <div id="codigo-colar" hidden><span class="rotulo">Seu código</span>
-          <textarea id="codigo-texto" rows="9" spellcheck="false" style="font-family:Consolas,'Cascadia Mono',monospace;font-size:14px"
-            placeholder="for (int i = 0; i &lt; 5; i++) {&#10;    System.out.println(i);&#10;}"></textarea>
-          <p class="sinais" id="codigo-conta"></p></div>
-        <div><span class="rotulo">Voz da narração</span>
-          <div class="formatos" role="radiogroup" id="codigo-vozes"></div></div>
-        <div><span class="rotulo">Nome do canal (aparece no topo do vídeo)</span>
-          <input type="text" id="codigo-marca" maxlength="40" placeholder="Ex.: Código em 1 Minuto (deixe vazio para não mostrar)"></div>
-      </div>
-      <div class="linha-pedido">
-        <span class="sinais">Short em pé (9:16), uns 2 a 4 minutos para ficar pronto. Em Python, o app roda o código e
-          confere a saída antes de gravar. Vídeo longo: em breve.</span>
-        <button class="destaque" id="codigo-criar">Criar vídeo</button>
-      </div>
-    </div>
-    <div class="pedido cartao" id="modo-relax" hidden>
-      <h2>Vídeo longo de sons relaxantes</h2>
-      <p class="sub">Som de natureza sem narração, com paisagens do Pexels. O som é feito pelo computador
-        (sem direitos autorais). O Claude escreve título, descrição e hashtags; o resto é automático.</p>
-      <div class="pronto-opcoes">
-        <div><span class="rotulo">Sons (na ordem; cada um ocupa uma parte igual do vídeo)</span>
-          <p class="sinais" style="margin:0 0 6px">Deixe todos desmarcados para o Claude escolher pela sua ideia.</p>
-          <div class="formatos" id="relax-sons">
-            <label class="voz-op"><input type="checkbox" value="chuva_fraca"> Chuva fraca
-              <button type="button" class="leve pequeno ouvir" data-som="chuva_fraca">▶ ouvir</button></label>
-            <label class="voz-op"><input type="checkbox" value="chuva_media"> Chuva
-              <button type="button" class="leve pequeno ouvir" data-som="chuva_media">▶ ouvir</button></label>
-            <label class="voz-op"><input type="checkbox" value="vento_passaros"> Vento e pássaros
-              <button type="button" class="leve pequeno ouvir" data-som="vento_passaros">▶ ouvir</button></label>
-            <label class="voz-op"><input type="checkbox" value="vento"> Vento
-              <button type="button" class="leve pequeno ouvir" data-som="vento">▶ ouvir</button></label>
-            <label class="voz-op"><input type="checkbox" value="ondas_mar"> Ondas do mar
-              <button type="button" class="leve pequeno ouvir" data-som="ondas_mar">▶ ouvir</button></label>
-            <label class="voz-op"><input type="checkbox" value="riacho"> Riacho
-              <button type="button" class="leve pequeno ouvir" data-som="riacho">▶ ouvir</button></label>
-            <label class="voz-op"><input type="checkbox" value="fogueira"> Fogueira
-              <button type="button" class="leve pequeno ouvir" data-som="fogueira">▶ ouvir</button></label>
-            <label class="voz-op"><input type="checkbox" value="noite_grilos"> Noite com grilos
-              <button type="button" class="leve pequeno ouvir" data-som="noite_grilos">▶ ouvir</button></label>
-          </div></div>
-        <div><span class="rotulo">Duração</span>
-          <div class="formatos" role="radiogroup">
-            <label><input type="radio" name="relax-min" value="30"> 30 min</label>
-            <label><input type="radio" name="relax-min" value="60" checked> 1 hora</label>
-            <label><input type="radio" name="relax-min" value="120"> 2 horas</label>
-            <label><input type="radio" name="relax-min" value="180"> 3 horas</label>
-          </div>
-          <p class="sinais" style="margin-top:6px">Nesse nicho, vídeos de 1 a 3 horas costumam render mais.
-            Leva uns 20 a 40 minutos para ficar pronto.</p></div>
-        <div><span class="rotulo">Para que é o vídeo? (opcional; o Claude pesquisa o que funciona nesse tema)</span>
-          <input type="text" id="relax-ideia" maxlength="300" placeholder="Ex.: para meditar, para dormir, para estudar, chuva na floresta"></div>
-      </div>
-      <div class="linha-pedido">
-        <span class="sinais">Você acompanha pela barra lá em cima.</span>
-        <button class="destaque" id="relax-criar">Criar vídeo</button>
-      </div>
     </div>
     <div class="pedido cartao" id="modo-pronto" hidden>
       <h2>Cole o seu roteiro</h2>
@@ -584,6 +501,100 @@
     </div>
     <div id="ideias"></div>
     <div id="previa"></div>
+    </div>
+  </section>
+
+  <section class="aba" id="aba-codigo">
+    <div class="pedido cartao" id="modo-codigo">
+      <h2>Short de programação</h2>
+      <p class="sub">O código é digitado na tela, a câmera dá zoom no trecho, aparece a pergunta ("você sabe o que
+        isso faz?") e vem a explicação. Diga só o assunto (o Claude escreve o código) ou cole o seu código.</p>
+      <div class="pronto-opcoes">
+        <div><span class="rotulo">Formato</span>
+          <div class="formatos" role="radiogroup">
+            <label><input type="radio" name="codigo-formato" value="short" checked> 📱 Short (em pé, 1 conceito, 30 a 45 s)</label>
+            <label><input type="radio" name="codigo-formato" value="longo"> 🖥️ Vídeo longo (deitado, capítulos, 5 a 9 min)</label>
+          </div></div>
+        <div><span class="rotulo">Como começar</span>
+          <div class="formatos" role="radiogroup">
+            <label><input type="radio" name="codigo-modo" value="assunto" checked> ✍️ Só o assunto (o Claude escreve o código)</label>
+            <label><input type="radio" name="codigo-modo" value="codigo"> 📋 Tenho o código</label>
+          </div></div>
+        <div><span class="rotulo">Linguagem</span>
+          <div class="formatos" role="radiogroup">
+            <label><input type="radio" name="codigo-ling" value="java" checked> Java</label>
+            <label><input type="radio" name="codigo-ling" value="python"> Python</label>
+            <label><input type="radio" name="codigo-ling" value="javascript"> JavaScript</label>
+            <label><input type="radio" name="codigo-ling" value="csharp"> C#</label>
+            <label><input type="radio" name="codigo-ling" value="c"> C</label>
+            <label><input type="radio" name="codigo-ling" value="outra"> Outra</label>
+          </div></div>
+        <div><span class="rotulo" id="codigo-conceito-rotulo">Sobre o que é o vídeo?</span>
+          <input type="text" id="codigo-conceito" maxlength="300" placeholder="Ex.: fale sobre if/else">
+          <div style="display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap">
+            <button type="button" class="leve" id="codigo-sugerir">💡 Sugerir assuntos</button>
+            <span class="sinais">O Claude sugere 6 ideias para a linguagem escolhida, sem repetir as que você já fez.</span>
+          </div>
+          <div id="codigo-ideias" class="angulos" style="margin-top:12px"></div></div>
+        <div id="codigo-colar" hidden><span class="rotulo">Seu código</span>
+          <textarea id="codigo-texto" rows="9" spellcheck="false" style="font-family:Consolas,'Cascadia Mono',monospace;font-size:14px"
+            placeholder="for (int i = 0; i &lt; 5; i++) {&#10;    System.out.println(i);&#10;}"></textarea>
+          <p class="sinais" id="codigo-conta"></p></div>
+        <div><span class="rotulo">Voz da narração</span>
+          <div class="formatos" role="radiogroup" id="codigo-vozes"></div></div>
+        <div><span class="rotulo">Nome do canal (aparece no topo do vídeo)</span>
+          <input type="text" id="codigo-marca" maxlength="40" placeholder="Ex.: Código em 1 Minuto (deixe vazio para não mostrar)"></div>
+      </div>
+      <div class="linha-pedido">
+        <span class="sinais"><span id="codigo-tempo">Short: uns 2 a 4 minutos para ficar pronto.</span> Em Python, o app roda o código e
+          confere a saída antes de gravar.</span>
+        <button class="destaque" id="codigo-criar">Criar vídeo</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="aba" id="aba-sons">
+    <div class="pedido cartao" id="modo-relax">
+      <h2>Vídeo longo de sons relaxantes</h2>
+      <p class="sub">Som de natureza sem narração, com paisagens do Pexels. O som é feito pelo computador
+        (sem direitos autorais). O Claude escreve título, descrição e hashtags; o resto é automático.</p>
+      <div class="pronto-opcoes">
+        <div><span class="rotulo">Sons (na ordem; cada um ocupa uma parte igual do vídeo)</span>
+          <p class="sinais" style="margin:0 0 6px">Deixe todos desmarcados para o Claude escolher pela sua ideia.</p>
+          <div class="formatos" id="relax-sons">
+            <label class="voz-op"><input type="checkbox" value="chuva_fraca"> Chuva fraca
+              <button type="button" class="leve pequeno ouvir" data-som="chuva_fraca">▶ ouvir</button></label>
+            <label class="voz-op"><input type="checkbox" value="chuva_media"> Chuva
+              <button type="button" class="leve pequeno ouvir" data-som="chuva_media">▶ ouvir</button></label>
+            <label class="voz-op"><input type="checkbox" value="vento_passaros"> Vento e pássaros
+              <button type="button" class="leve pequeno ouvir" data-som="vento_passaros">▶ ouvir</button></label>
+            <label class="voz-op"><input type="checkbox" value="vento"> Vento
+              <button type="button" class="leve pequeno ouvir" data-som="vento">▶ ouvir</button></label>
+            <label class="voz-op"><input type="checkbox" value="ondas_mar"> Ondas do mar
+              <button type="button" class="leve pequeno ouvir" data-som="ondas_mar">▶ ouvir</button></label>
+            <label class="voz-op"><input type="checkbox" value="riacho"> Riacho
+              <button type="button" class="leve pequeno ouvir" data-som="riacho">▶ ouvir</button></label>
+            <label class="voz-op"><input type="checkbox" value="fogueira"> Fogueira
+              <button type="button" class="leve pequeno ouvir" data-som="fogueira">▶ ouvir</button></label>
+            <label class="voz-op"><input type="checkbox" value="noite_grilos"> Noite com grilos
+              <button type="button" class="leve pequeno ouvir" data-som="noite_grilos">▶ ouvir</button></label>
+          </div></div>
+        <div><span class="rotulo">Duração</span>
+          <div class="formatos" role="radiogroup">
+            <label><input type="radio" name="relax-min" value="30"> 30 min</label>
+            <label><input type="radio" name="relax-min" value="60" checked> 1 hora</label>
+            <label><input type="radio" name="relax-min" value="120"> 2 horas</label>
+            <label><input type="radio" name="relax-min" value="180"> 3 horas</label>
+          </div>
+          <p class="sinais" style="margin-top:6px">Nesse nicho, vídeos de 1 a 3 horas costumam render mais.
+            Leva uns 20 a 40 minutos para ficar pronto.</p></div>
+        <div><span class="rotulo">Para que é o vídeo? (opcional; o Claude pesquisa o que funciona nesse tema)</span>
+          <input type="text" id="relax-ideia" maxlength="300" placeholder="Ex.: para meditar, para dormir, para estudar, chuva na floresta"></div>
+      </div>
+      <div class="linha-pedido">
+        <span class="sinais">Você acompanha pela barra lá em cima.</span>
+        <button class="destaque" id="relax-criar">Criar vídeo</button>
+      </div>
     </div>
   </section>
 
@@ -842,12 +853,10 @@ function lerModo() { try { return localStorage.getItem("modoNovo"); } catch { re
 function salvarModo(v) { try { localStorage.setItem("modoNovo", v); } catch {} }
 function mostrarModo(modo) {
   $("#modo-pronto").hidden = modo !== "pronto";
-  $("#modo-relax").hidden = modo !== "relax";
-  $("#modo-codigo").hidden = modo !== "codigo";
-  $("#modo-ideias").hidden = ["pronto", "relax", "codigo"].includes(modo);
+  $("#modo-ideias").hidden = modo === "pronto";
 }
 document.querySelectorAll('input[name="modo"]').forEach(r => r.onchange = () => { salvarModo(r.value); mostrarModo(r.value); });
-if (["pronto", "relax", "codigo"].includes(lerModo())) {
+if (lerModo() === "pronto") {
   document.querySelector(`input[name="modo"][value="${lerModo()}"]`).checked = true;
   mostrarModo(lerModo());
 }
@@ -887,7 +896,8 @@ $("#codigo-criar").onclick = () => {
   try { localStorage.setItem("marcaCodigo", marca); } catch {}
   const voz = (document.querySelector('input[name="codigo-voz"]:checked') || {}).value;
   const linguagem = document.querySelector('input[name="codigo-ling"]:checked').value;
-  iniciar("/api/codigo", { modo: modoCodigo(), codigo, conceito, linguagem, voz, marca });
+  const formato = document.querySelector('input[name="codigo-formato"]:checked').value;
+  iniciar("/api/codigo", { modo: modoCodigo(), formato, codigo, conceito, linguagem, voz, marca });
 };
 function modoCodigo() { return document.querySelector('input[name="codigo-modo"]:checked').value; }
 function mostrarModoCodigo() {
@@ -897,6 +907,11 @@ function mostrarModoCodigo() {
   $("#codigo-conceito").placeholder = colar ? "Ex.: o que o i++ faz no for; a diferença entre == e equals" : "Ex.: fale sobre if/else";
 }
 document.querySelectorAll('input[name="codigo-modo"]').forEach(r => r.onchange = mostrarModoCodigo);
+document.querySelectorAll('input[name="codigo-formato"]').forEach(r => r.onchange = () => {
+  const longo = document.querySelector('input[name="codigo-formato"]:checked').value === "longo";
+  $("#codigo-tempo").textContent = longo ? "Vídeo longo: uns 10 a 20 minutos para ficar pronto." : "Short: uns 2 a 4 minutos para ficar pronto.";
+  $("#codigo-conceito").placeholder = longo ? "Ex.: laços de repetição; tudo sobre listas" : "Ex.: fale sobre if/else";
+});
 $("#codigo-sugerir").onclick = () => {
   const linguagem = document.querySelector('input[name="codigo-ling"]:checked').value;
   iniciar("/api/codigo-ideias", { linguagem, marca: $("#codigo-marca").value.trim(), pedido: $("#codigo-conceito").value.trim() });
@@ -936,9 +951,11 @@ function desenharVozes() {
   vozesDesenhadas = chave;
   const padrao = vozes.some(v => v.id === (estado.canal || {}).voz) ? estado.canal.voz : (vozes[0] || {}).id;
   // a mesma lista de vozes em "Já tenho o roteiro" e em "Vídeo de código"
-  [["#pronto-vozes", "pronto-voz"], ["#codigo-vozes", "codigo-voz"]].forEach(([alvo, nome]) => {
+  // no vídeo de código, a voz multilíngue (se houver) lê if, else, for, print com pronúncia de inglês
+  const multilingue = (vozes.find(v => /Multilingual/.test(v.id)) || {}).id;
+  [["#pronto-vozes", "pronto-voz", padrao], ["#codigo-vozes", "codigo-voz", multilingue || padrao]].forEach(([alvo, nome, marcada]) => {
     $(alvo).innerHTML = vozes.map(v => `
-    <label class="voz-op"><input type="radio" name="${nome}" value="${esc(v.id)}" ${v.id === padrao ? "checked" : ""}>
+    <label class="voz-op"><input type="radio" name="${nome}" value="${esc(v.id)}" ${v.id === marcada ? "checked" : ""}>
       ${esc(v.nome)} <small>(${esc(v.tipo)})</small>
       <button type="button" class="leve pequeno ouvir" data-ouvir="${esc(v.id)}">▶ ouvir</button></label>`).join("");
   });
@@ -1754,8 +1771,7 @@ async function acompanhar() {
   if (tipo === "codigoideias" && resultado) {
     desenharIdeiasCodigo(resultado);
     tarefaFechada = true; desenharTarefa();
-    irPara("novo");
-    document.querySelector('input[name="modo"][value="codigo"]').checked = true; mostrarModo("codigo");
+    irPara("codigo");
     $("#codigo-ideias").scrollIntoView({ block: "start", behavior: "smooth" });
   }
   if (tipo === "gerar" || tipo === "relax" || tipo === "codigo") avisar("Vídeo pronto! Veja na aba Vídeos prontos.", 5000);
@@ -1801,7 +1817,7 @@ atualizar().then(async () => {
     document.querySelector('input[name="modo"][value="pronto"]').checked = true;
     mostrarModo("pronto");
   }
-  else if (["novo", "cortes", "dublar", "videos", "roteiros", "radar", "resultados"].includes(destino)) irPara(destino);
+  else if (["novo", "codigo", "sons", "cortes", "dublar", "videos", "roteiros", "radar", "resultados"].includes(destino)) irPara(destino);
 });
 </script>
 </body>

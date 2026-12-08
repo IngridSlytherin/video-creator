@@ -1,6 +1,7 @@
 import React from "react";
 import { CalculateMetadataFunction, Composition, Still } from "remotion";
 import { Codigo, exemploCodigo, PropsCodigo } from "./Codigo";
+import { CodigoThumb } from "./CodigoThumb";
 import { Corte, exemploCorte, PropsCorte } from "./Corte";
 import { Longo } from "./Longo";
 import { Short } from "./Short";
@@ -63,6 +64,17 @@ export const RemotionRoot: React.FC = () => (
       defaultProps={exemploCodigo}
       calculateMetadata={calcularCodigo}
     />
+    <Composition
+      id="CodigoLongo"
+      component={Codigo}
+      width={1920}
+      height={1080}
+      fps={FPS}
+      durationInFrames={240}
+      defaultProps={exemploCodigo}
+      calculateMetadata={calcularCodigo}
+    />
+    <Still id="CodigoThumb" component={CodigoThumb} width={1280} height={720} defaultProps={exemploCodigo} />
     <Still id="Thumbnail" component={Thumbnail} width={1280} height={720} defaultProps={exemploProps} />
   </>
 );

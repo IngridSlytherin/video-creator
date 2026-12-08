@@ -3,6 +3,21 @@
 Para atualizar: no painel, clique em **Atualizar agora** quando aparecer o aviso de versão nova.
 Ou, na pasta do projeto: `git pull`.
 
+## 1.26 — 08/12/2026
+- **Abas novas no painel**: **💻 Programação** e **🌧️ Sons relaxantes** saíram de "Novo vídeo" e ganharam
+  abas próprias. "Novo vídeo" fica com Pedir ideias e Já tenho o roteiro.
+- **Vídeo longo de programação** (aba Programação → Formato → Vídeo longo): deitado (16:9), com 4 a 6
+  capítulos do mais simples ao mais avançado, cada um com o seu código, pergunta, explicação e saída do
+  terminal. Cada capítulo começa com um cartão ("2. Laço while"), a descrição já sai com os capítulos
+  (00:00 ...) e o vídeo ganha thumbnail. Em Python, o código de cada capítulo é rodado e conferido.
+
+## 1.25 — 04/12/2026
+- Vídeo de código: os termos da linguagem (if, else, for, print...) são falados em **inglês**. A voz
+  padrão desses vídeos passa a ser a multilíngue (Thalita), que lê essas palavras com pronúncia de inglês,
+  e o roteiro mantém os termos como no código, sem aportuguesar.
+- O "if" não é mais soletrado ("i efe", como a sigla IF): a voz recebe "If", que ela lê como em inglês;
+  a legenda continua mostrando "if".
+
 ## 1.24 — 04/12/2026
 - **Vídeo de código sem colar código**: escolha "✍️ Só o assunto" e escreva, por exemplo, "fale sobre
   if/else": o Claude escreve um código curto e correto para o assunto e monta o vídeo.

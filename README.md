@@ -209,7 +209,7 @@ ask ("captions with a dark background", "a map showing where the animal lives"..
 
 ### Relaxing sound videos
 
-In the panel: **Novo vídeo → 🌧️ Sons relaxantes**. Pick the sounds (with a play button) and the length
+In the panel: the **🌧️ Sons relaxantes** tab. Pick the sounds (with a play button) and the length
 (30 min to 3 hours) and click Criar vídeo. From the terminal:
 
 ```bash
