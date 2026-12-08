@@ -44,3 +44,7 @@ relax/*.json
 
 # roteiros dos vídeos de programação (criados pelo painel)
 codigo/
+
+# repositório privado dos dados pessoais (pipeline/meus_dados.py)
+.git-dados/
+.tmp-dados/

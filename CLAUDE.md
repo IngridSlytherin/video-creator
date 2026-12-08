@@ -38,6 +38,7 @@ Sistema local e gratuito: roteiro → narração (edge-tts) → clipes do Pexels
 | `pipeline/relaxante.py` + `pipeline/sons.py` | Vídeos longos de sons relaxantes (som sintetizado) |
 | `pipeline/gerar_codigo.py` + `src/Codigo.tsx` | Vídeos de programação (Short em pé e longo deitado com capítulos): editor na tela, digitação, zoom, pergunta, saída; thumbnail em `src/CodigoThumb.tsx` (roteiros em `codigo/`, modelos em `exemplos/codigo-*.json`) |
 | `pipeline/efeitos.py` | Efeitos sonoros sintetizados (pop nos gráficos; whoosh nas transições só com WHOOSH=1) |
+| `pipeline/meus_dados.py` + `Salvar meus dados.bat` | Guarda os dados pessoais num repositório privado separado (git em `.git-dados/`) |
 | `pipeline/canal.py` | Configuração do canal |
 | `src/` | Composições Remotion (Short, Longo, Thumbnail, Legendas) |
 | `exemplos/` | Modelos de roteiro (Short e longo) |

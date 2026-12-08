@@ -3,6 +3,13 @@
 Para atualizar: no painel, clique em **Atualizar agora** quando aparecer o aviso de versão nova.
 Ou, na pasta do projeto: `git pull`.
 
+## 1.29 — 08/12/2026
+- **Seus dados num repositório privado**: canal, regras, aprendizados, medições, roteiros, histórico e
+  músicas vão para um repositório PRIVADO seu no GitHub, separado do app. Dois cliques em
+  **Salvar meus dados.bat** enviam o que mudou. Num computador novo: instale o app e rode
+  `python -I pipeline/meus_dados.py restaurar <endereço do repositório>`. As chaves (.env) e os vídeos
+  prontos ficam de fora.
+
 ## 1.28 — 08/12/2026
 - **Sem bicho errado no vídeo**: quando o assunto tem pouca filmagem e, depois das trocas, ainda sobra um
   clipe que o Claude recusou (ex.: leoa num vídeo de pássaro-secretário), o app repete um trecho de um clipe

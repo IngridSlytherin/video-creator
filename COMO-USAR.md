@@ -246,3 +246,15 @@ npx remotion studio
 - `historico.json` — lista dos vídeos já feitos (para não repetir temas).
 - `public/projetos/` — narração e configurações de cada vídeo; os clipes baixados são apagados
   automaticamente depois de cada vídeo.
+
+## Guardar os seus dados e trocar de computador
+O app está no GitHub, mas os seus dados (canal, regras, aprendizados, medições, roteiros, histórico e
+músicas) ficam só no seu computador. Para não perder nada:
+1. No GitHub, crie um repositório **privado** e vazio (ex.: `video-creator-dados`).
+2. Uma vez só, na pasta do app: `python -I pipeline/meus_dados.py ligar https://github.com/SEU-USUARIO/video-creator-dados.git`
+3. Sempre que quiser guardar: dois cliques em **Salvar meus dados.bat** (envia só o que mudou).
+
+No computador novo: instale o app (Instalar.bat) e rode
+`python -I pipeline/meus_dados.py restaurar https://github.com/SEU-USUARIO/video-creator-dados.git`.
+Depois coloque as chaves de novo em **🔑 Chaves**. Ficam de fora as chaves (`.env`, senha não vai para
+repositório nenhum), os vídeos prontos (`saida/`, pesados) e o cache de buscas do Pixabay.
