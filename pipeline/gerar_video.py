@@ -109,7 +109,7 @@ _spec_cli.loader.exec_module(claude_cli)
 
 
 def log(msg):
-    print(f"[curioso] {msg}", flush=True)
+    print(f"[video-creator] {msg}", flush=True)
 
 
 def hashtag(texto):

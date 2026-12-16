@@ -2,6 +2,10 @@
 
 🇺🇸 **English** · 🇧🇷 [Português](README.pt-BR.md)
 
+> **Before you install:** it runs on **Windows only** (the installer and launchers are `.bat` files),
+> and the **control panel is in Portuguese**. The videos themselves can be in English, Spanish or
+> Portuguese. Ideas and scripts need [Claude Code](https://claude.com/claude-code) with a Claude plan.
+
 A **free** YouTube video generator that runs on your own computer with
 [Claude Code](https://claude.com/claude-code). Tell it your **channel name**, your **niche** (animals,
 history, science, cooking...) and the **video language** (English, Spanish or Brazilian Portuguese).
@@ -20,50 +24,30 @@ tags, thumbnail and the best time to post.
 - **Two-click install** (`Instalar.bat`) and the Pexels key pasted right in the panel
 - **Offline backup voice**: if Microsoft's voice service goes down, the video is narrated by a neural voice running on your computer
 - **Cuts from your long videos**: upload a long video of yours; it transcribes the speech locally (Whisper) and Claude picks the best 3–5 moments, which become vertical Shorts with title and captions
+- **Programming videos**: paste code (or just a topic, like "if/else") and get a Short or a long video with chapters: the code is typed in an editor on screen, the camera zooms in, a question pops up, then the explanation and the real terminal output
 - **Dub your own videos**: paste a script and your video gets voice-over and captions
 - **Relaxing sound videos** (rain, wind, birds, ocean waves, stream, campfire, crickets) from 30 minutes to 3 hours, straight from the panel, with synthesized audio
 - Videos in **English, Spanish or Portuguese**: voice, captions, script, description and the radar's country all follow the language
 - Everything in a browser panel; you just upload to YouTube
 
-> The panel's interface is in Portuguese. The videos it makes can be in English or Spanish.
 
 ![Panel: finished videos](docs/prints/videos.png)
 
 ## What's new
 
-**1.17 — Editing polish and a smarter radar:** transitions between scenes, a soft "pop" when numbers
-appear (synthesized in code) and music that ducks under the voice. The radar now shows **outliers**:
-videos in your niche that got 3× or more their own channel's usual views.
+Current version: **1.30**. Latest highlights: programming videos (Short and long), relaxing sound videos with 8 synthesized sounds, editing polish (transitions, music that ducks under the voice), a radar that spots outliers in your niche, and a backup of your data to a private GitHub repository.
 
-**1.16 — Easier and more reliable:** two-click install (`Instalar.bat`), Pexels key in the panel, an
-offline backup voice, Claude-reviewed captions in cuts and faster rendering.
-
-**1.15 — ✂️ Cortes (cuts) tab:** upload a long video of yours and get Shorts. The app transcribes the
-speech on your computer (Whisper, free) and Claude picks 3 to 5 moments that work on their own, with
-title, on-screen hook, description and hashtags. Check each one (▶ ver trecho), adjust start/end and
-create the Shorts: the horizontal video sits in the middle over a blurred copy of itself, with the
-title on top and animated captions below.
-
-![Cortes tab](docs/prints/cortes.png)
-
-**1.14**
-
-- **📋 Já tenho o roteiro** (I already have the script): in Novo vídeo, paste a finished text, choose
-  **Short** (vertical) or **long video** (horizontal) and the **voice** (with a ▶ preview button) and
-  click **Criar vídeo**. Your words stay exactly as written.
-- **✨ Automatic animations**: the AI reads the script and decides on its own whether a part works
-  better as an animated scene: size comparison, speed gauge, timeline or percentage. No data in the
-  text = footage only. You can turn it off.
-- **More reliable narration**: the app notices when the voice service returns a cut-off sentence and
-  records it again.
-
-![Automatic animations in a video](docs/prints/animacoes.png)
+Full version history (in Portuguese): [CHANGELOG.md](CHANGELOG.md).
 
 ## Screenshots
 
 | New video: ideas from Claude | New video: I already have the script |
 |---|---|
 | ![New video](docs/prints/novo.png) | ![Bring your own script](docs/prints/pronto.png) |
+
+| Programming videos: Short or long, from code or just a topic | Relaxing sounds: 30 min to 3 hours |
+|---|---|
+| ![Programming](docs/prints/programacao.png) | ![Relaxing sounds](docs/prints/sons.png) |
 
 | Trending topic radar | Scripts: render with one click |
 |---|---|
@@ -73,9 +57,13 @@ title on top and animated captions below.
 |---|---|
 | ![Dub](docs/prints/dublar.png) | ![Channel setup](docs/prints/configurar.png) |
 
-| Results: are the new videos working? | |
+| Results: are the new videos working? | Cuts: your long video becomes Shorts |
 |---|---|
-| ![Results](docs/prints/resultados.png) | |
+| ![Results](docs/prints/resultados.png) | ![Cortes tab](docs/prints/cortes.png) |
+
+| Automatic animations in a video | |
+|---|---|
+| ![Automatic animations](docs/prints/animacoes.png) | |
 
 ## Installation (Windows)
 

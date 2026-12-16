@@ -2,6 +2,9 @@
 
 🇺🇸 [English](README.md) · 🇧🇷 **Português**
 
+> Funciona no **Windows** (o instalador e os atalhos são arquivos `.bat`). Ideias e roteiros usam o
+> [Claude Code](https://claude.com/claude-code) com um plano do Claude.
+
 Gerador **gratuito** de vídeos para YouTube, feito para rodar no seu computador com o
 [Claude Code](https://claude.com/claude-code). Você informa o **nome do seu canal**, a **categoria**
 (animais, história, ciência, culinária...) e a **língua dos vídeos** (português, inglês ou espanhol). O sistema acha temas em alta, escreve o roteiro, grava a
@@ -19,6 +22,7 @@ para publicar: vídeo, título, descrição, tags, thumbnail e o melhor horário
 - **Instalação de dois cliques** (`Instalar.bat`) e chave do Pexels colada no próprio painel
 - **Voz reserva offline**: se a voz da Microsoft cair, o vídeo sai com uma voz neural que roda no seu computador
 - **Cortes dos seus vídeos longos**: envie um vídeo longo seu; o app transcreve a fala no seu computador (Whisper) e o Claude escolhe os 3 a 5 melhores momentos, que viram Shorts verticais com título e legenda
+- **Vídeos de programação**: cole um código (ou só o assunto, como "if/else") e receba um Short ou um vídeo longo com capítulos: o código é digitado num editor na tela, a câmera dá zoom, aparece a pergunta e vem a explicação com a saída real do terminal
 - **Dublar o seu próprio vídeo**: cole um texto e ele ganha narração e legenda
 - **Vídeos de sons relaxantes** (chuva, vento, pássaros, mar, riacho, fogueira, grilos) de 30 minutos a 3 horas, direto pelo painel, com som sintetizado
 - Vídeos em **português, inglês ou espanhol**: voz, legenda, roteiro, descrição e radar do país mudam juntos
@@ -28,39 +32,19 @@ para publicar: vídeo, título, descrição, tags, thumbnail e o melhor horário
 
 ## Novidades
 
-**1.17 — Acabamento de edição e radar mais esperto:** transições entre as cenas, um "pop" quando
-aparece um número (feito por código) e música que abaixa quando a voz fala. No radar, os **vídeos que
-estouraram**: os do seu nicho que fizeram 3× ou mais o normal do próprio canal.
+Versão atual: **1.30**. Destaques recentes: vídeos de programação (Short e longo), vídeos de sons relaxantes com 8 sons sintetizados, acabamento de edição (transições, música que abaixa sob a voz), radar que mostra os vídeos que estouraram no seu nicho e backup dos seus dados num repositório privado do GitHub.
 
-**1.16 — Mais fácil e mais confiável:** instalação com dois cliques (`Instalar.bat`), chave do Pexels
-pelo painel, voz reserva sem internet, legenda dos cortes revisada pelo Claude e render mais rápido.
-
-**1.15 — Aba ✂️ Cortes:** envie um vídeo longo seu e receba Shorts prontos. O app transcreve a fala no
-seu computador (Whisper, grátis) e o Claude escolhe de 3 a 5 trechos que funcionam sozinhos, com título,
-frase na tela, descrição e hashtags. Confira cada um (▶ ver trecho), ajuste início e fim e crie os
-Shorts: o vídeo deitado fica no meio, sobre uma cópia desfocada dele mesmo, com o título em cima e a
-legenda animada embaixo.
-
-![Aba Cortes](docs/prints/cortes.png)
-
-**1.14**
-
-- **📋 Já tenho o roteiro**: na aba Novo vídeo, cole um texto pronto, escolha **Short** (em pé) ou
-  **vídeo longo** (deitado) e a **voz** (Francisca, Antônio ou Thalita, com ▶ ouvir) e clique em
-  **Criar vídeo**. As suas palavras ficam exatamente como estão.
-- **✨ Animações automáticas**: a IA lê o texto e decide sozinha se algum trecho fica melhor como
-  desenho animado: comparação de tamanhos, medidor de velocidade, linha do tempo ou porcentagem. Texto
-  sem dados = vídeo só com clipes. Dá para desligar.
-- **Narração mais confiável**: o app percebe quando o serviço de voz devolve uma frase cortada e grava
-  de novo.
-
-![Animações automáticas no vídeo](docs/prints/animacoes.png)
+Histórico completo de versões: [CHANGELOG.md](CHANGELOG.md).
 
 ## Prints
 
 | Novo vídeo: ideias do Claude | Novo vídeo: já tenho o roteiro |
 |---|---|
 | ![Novo vídeo](docs/prints/novo.png) | ![Já tenho o roteiro](docs/prints/pronto.png) |
+
+| Programação: Short ou vídeo longo, a partir do código ou só do assunto | Sons relaxantes: de 30 min a 3 horas |
+|---|---|
+| ![Programação](docs/prints/programacao.png) | ![Sons relaxantes](docs/prints/sons.png) |
 
 | Radar de temas em alta | Roteiros: gerar com um clique |
 |---|---|
@@ -70,9 +54,13 @@ legenda animada embaixo.
 |---|---|
 | ![Dublar](docs/prints/dublar.png) | ![Configurar canal](docs/prints/configurar.png) |
 
-| Resultados: os vídeos novos estão funcionando? | |
+| Resultados: os vídeos novos estão funcionando? | Cortes: o seu vídeo longo vira Shorts |
 |---|---|
-| ![Resultados](docs/prints/resultados.png) | |
+| ![Resultados](docs/prints/resultados.png) | ![Aba Cortes](docs/prints/cortes.png) |
+
+| Animações automáticas no vídeo | |
+|---|---|
+| ![Animações automáticas](docs/prints/animacoes.png) | |
 
 ## Instalação (Windows)
 

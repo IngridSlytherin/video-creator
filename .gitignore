@@ -34,9 +34,6 @@ public/musica/*.mp3
 .claude/skills/algorithmic-art/
 .claude/skills/manim-video/
 
-# projetos de teste feitos com HyperFrames (fora do pipeline)
-collie-short/
-gato-cai-de-pe/
 
 # vídeos relaxantes criados pelo painel (o de exemplo continua no projeto)
 relax/*.json

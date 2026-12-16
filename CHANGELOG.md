@@ -3,6 +3,14 @@
 Para atualizar: no painel, clique em **Atualizar agora** quando aparecer o aviso de versão nova.
 Ou, na pasta do projeto: `git pull`.
 
+## 1.31 — 16/12/2026
+- Prints do README refeitos com um canal de exemplo ("Mundo dos Bichos") e as abas atuais, incluindo as
+  novas Programação e Sons relaxantes.
+- README em inglês avisa logo no começo que o app é só para Windows e que o painel é em português.
+- "Novidades" do README viraram um resumo curto; o histórico completo fica neste CHANGELOG.
+- O projeto se chama `video-creator` também no `package.json`, e o registro do gerador não usa mais o
+  nome antigo.
+
 ## 1.30 — 09/12/2026
 - A busca de clipes não derruba mais o vídeo quando a internet cai por um instante ("conexão cancelada
   pelo host remoto"): o Pexels e o Pixabay tentam de novo até 4 vezes (esperando 2, 4 e 8 s); se a internet
