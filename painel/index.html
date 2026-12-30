@@ -267,6 +267,7 @@
   .angulo h3 { font-size: 19px; line-height: 1.3; }
   .angulo .gancho { font-style: italic; font-size: 15.5px; border-left: 3px solid var(--amarelo); padding-left: 10px; }
   .angulo p { margin: 0; font-size: 14.5px; }
+  .angulo .sem-imagens { color: var(--alerta); font-weight: 600; }
   .angulo .porque { color: var(--tinta-2); font-size: 13.5px; flex: 1; }
   .obs { margin-bottom: 26px; }
   .obs label { font-size: 14px; color: var(--tinta-2); display: block; margin-bottom: 4px; }
@@ -828,6 +829,17 @@ $("#pedido-texto").addEventListener("keydown", e => {
 });
 $("#pedido-texto").addEventListener("input", () => { sinaisRadar = ""; $("#pedido-sinais").textContent = ""; });
 
+// imagens disponíveis de cada assunto (0 = nenhuma; null = não deu para conferir)
+const semImagens = a => (a.imagens || []).filter(x => x.clipes === 0).map(x => x.nome);
+function avisoImagens(a) {
+  const conferidas = (a.imagens || []).filter(x => x.clipes !== null);
+  if (!conferidas.length) return "";
+  const falta = semImagens(a), poucas = conferidas.filter(x => x.clipes > 0 && x.clipes < 5).map(x => x.nome);
+  if (falta.length) return `<p class="sem-imagens">⚠️ Sem vídeos de ${esc(falta.join(" e "))} no Pexels e no Pixabay. Prefira outro tema.</p>`;
+  if (poucas.length) return `<p class="sem-imagens">Poucos vídeos de ${esc(poucas.join(" e "))}: as imagens vão se repetir.</p>`;
+  return `<p class="sinais">🎬 Há imagens para este tema</p>`;
+}
+
 function desenharIdeias(dados) {
   ideiasAtuais = dados && dados.angulos ? dados : null;
   const el = $("#ideias");
@@ -843,6 +855,7 @@ function desenharIdeias(dados) {
         <p class="gancho">“${esc(a.gancho)}”</p>
         <p>${esc(a.resumo)}</p>
         <p class="porque">${esc(a.porque)}</p>
+        ${avisoImagens(a)}
         <button data-angulo="${i}" ${ocupado ? "disabled" : ""}>Escrever este roteiro</button>
       </div>`).join("")}
     </div>
@@ -852,6 +865,8 @@ function desenharIdeias(dados) {
     </div>`;
   el.querySelectorAll("[data-angulo]").forEach(b => b.onclick = () => {
     const angulo = ideiasAtuais.angulos[+b.dataset.angulo];
+    const falta = semImagens(angulo);
+    if (falta.length && !confirm(`Não há vídeos de ${falta.join(" e ")} no Pexels nem no Pixabay, então o vídeo provavelmente vai dar erro. Escrever o roteiro mesmo assim?`)) return;
     iniciar("/api/escrever", { angulo, obs: $("#obs-texto").value, semShorts: ideiasAtuais.formato === "so-longo" });
   });
 }
@@ -1750,6 +1765,7 @@ function desenharTarefa() {
   $("#tarefa-avisos").innerHTML = (t.avisos || []).length
     ? (t.tipo === "relax" ? "<strong>🌧️ O que o Claude escolheu</strong>"
        : t.tipo === "codigo" ? "<strong>⚠️ Pontos para conferir no seu código</strong> (o vídeo usa o código como está):"
+       : t.tipo === "roteiro" ? "<strong>⚠️ Faltam imagens para este roteiro</strong>"
        : "<strong>⚠️ Pontos para conferir no seu texto</strong> (o vídeo usa o texto como está):") +
       `<ul>${t.avisos.map(a => `<li>${esc(a)}</li>`).join("")}</ul>`
     : "";
@@ -1785,7 +1801,7 @@ async function acompanhar() {
     $("#ideias").scrollIntoView({ behavior: "smooth", block: "start" });
   }
   if (tipo === "roteiro" && resultado) {
-    tarefaFechada = true;
+    tarefaFechada = !(estado.tarefa.avisos || []).length;  // com aviso de imagens, o cartao fica aberto
     desenharTarefa();
     mostrarPrevia(resultado.slug);
   }

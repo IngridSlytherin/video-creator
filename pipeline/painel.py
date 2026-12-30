@@ -399,9 +399,13 @@ Sugira 3 ângulos diferentes para esse vídeo. Regras:
 - Escreva titulo, gancho e resumo em {lingua} (a língua dos vídeos); "porque" pode ser em português.
 - Short: duracao "curto" (30-45 s, um fato), "padrao" (50-65 s) ou "longo" (75-120 s).
   Vídeo longo (horizontal, lista/contagem com capítulos que viram Shorts): duracao "video".
+- Em "assuntos", ponha os 1 a 3 assuntos que PRECISAM aparecer na tela (ex.: num "galgo x cavalo", os dois).
+  O app confere se o Pexels e o Pixabay têm vídeos deles. "busca": 2 buscas em inglês; "termos": a palavra em
+  inglês que identifica o assunto na descrição do vídeo (nome comum, nunca o científico; não use um termo
+  genérico como "dog" se o vídeo é sobre uma raça). Prefira assuntos comuns em bancos de vídeo.
 
 Responda SOMENTE com JSON válido, sem nenhum texto antes ou depois, neste formato:
-{{"angulos": [{{"titulo": "...", "formato": "short ou longo", "duracao": "...", "gancho": "...", "resumo": "o que o vídeo conta, em 1-2 frases", "porque": "por que deve funcionar no canal"}}]}}
+{{"angulos": [{{"titulo": "...", "formato": "short ou longo", "duracao": "...", "gancho": "...", "resumo": "o que o vídeo conta, em 1-2 frases", "porque": "por que deve funcionar no canal", "assuntos": [{{"nome": "nome em português", "busca": ["...", "..."], "termos": ["..."]}}]}}]}}
 """
 
 PROMPT_ROTEIRO = """{canal}
@@ -544,12 +548,72 @@ def extrair_json(texto):
     return json.loads(texto[ini : fim + 1])
 
 
+def conferir_imagens(assuntos):
+    """Quantos clipes aproveitáveis existem de cada assunto (pipeline/conferir_imagens.py).
+    Devolve [{"nome", "clipes"}] na mesma ordem, ou None se não deu para conferir (isso nunca trava as ideias)."""
+    if not assuntos:
+        return None
+    try:
+        r = subprocess.run([sys.executable, "-I", "pipeline/conferir_imagens.py"], cwd=RAIZ,
+                           input=json.dumps(assuntos).encode("utf-8"), capture_output=True, timeout=120,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        contagem = json.loads(r.stdout.decode("utf-8"))
+        return contagem if len(contagem) == len(assuntos) else None
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return None
+
+
+def assuntos_do_angulo(angulo):
+    """Os assuntos que o Claude informou, só com o que veio no formato certo."""
+    saida = []
+    lista = angulo.get("assuntos")
+    for a in lista if isinstance(lista, list) else []:
+        if not isinstance(a, dict):
+            continue
+        busca, termos = ([str(x).strip() for x in a.get(k) or [] if str(x).strip()]
+                         if isinstance(a.get(k), list) else [] for k in ("busca", "termos"))
+        if busca and termos:
+            saida.append({"nome": str(a.get("nome") or termos[0]), "busca": busca[:2], "termos": termos[:4]})
+    return saida[:3]
+
+
+def conferir_angulos(angulos):
+    """Põe em cada ângulo "imagens": [{"nome", "clipes"}], para o painel avisar antes de escrever o roteiro."""
+    por_angulo = [assuntos_do_angulo(a) for a in angulos]
+    contagem = conferir_imagens([s for lista in por_angulo for s in lista])
+    if contagem is None:
+        return
+    resto = iter(contagem)
+    for a, lista in zip(angulos, por_angulo):
+        a["imagens"] = [next(resto) for _ in lista]
+
+
+def avisos_de_imagens(roteiro):
+    """Assuntos do roteiro pronto que não têm nenhum clipe (o roteiro pode ter mudado as palavras da ideia)."""
+    grupos = {}
+    for cap in roteiro.get("capitulos") or [roteiro]:
+        for seg in cap.get("segmentos", []):
+            animal = cap.get("animal") or roteiro.get("animal")
+            termos = seg.get("exigir") or ([animal] if animal else seg.get("busca"))
+            if not termos or not seg.get("busca") or seg.get("manim"):
+                continue
+            g = grupos.setdefault(tuple(sorted(termos)), {"nome": ", ".join(termos), "busca": [], "termos": termos,
+                                                          "evitar": seg.get("evitar") or cap.get("evitar") or []})
+            g["busca"] += [b for b in seg["busca"] if b not in g["busca"]]
+    contagem = conferir_imagens(list(grupos.values())) or []
+    return [f"Não achei nenhum vídeo de \"{c['nome']}\" no Pexels nem no Pixabay. O vídeo pode dar erro ou "
+            "mostrar outra coisa nesse trecho: melhor escolher outro tema."
+            for c in contagem if c["clipes"] == 0]
+
+
 def ao_terminar_ideias(pedido, formato):
     def tratar(resposta):
         dados = extrair_json(resposta)
         angulos = [a for a in dados.get("angulos", []) if a.get("titulo")]
         if not angulos:
             raise ValueError("nenhum ângulo na resposta")
+        TAREFA.etapa = "Conferindo se há imagens"
+        conferir_angulos(angulos)
         salvo = {"pedido": pedido, "formato": formato, "data": datetime.now().strftime("%d/%m %H:%M"),
                  "angulos": angulos}
         IDEIAS.write_text(json.dumps(salvo, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -570,6 +634,8 @@ def ao_terminar_roteiro(sem_shorts=False):
             for c in r["capitulos"]:
                 c.pop("short", None)  # a pessoa pediu só o vídeo longo
             arq.write_text(json.dumps(r, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        TAREFA.etapa = "Conferindo se há imagens"
+        TAREFA.avisos = avisos_de_imagens(r)
         return {"slug": slug}
     return tratar
 
@@ -1517,7 +1583,7 @@ class Painel(BaseHTTPRequestHandler):
             obs = str(dados.get("obs", "")).strip()[:600]
             prompt = PROMPT_ROTEIRO.format(
                 canal=descricao_canal(), modelo=modelo, lingua=lingua_canal(), animacoes=ANIMACOES_MANIM,
-                angulo=json.dumps({k: angulo.get(k) for k in ("titulo", "formato", "duracao", "gancho", "resumo")},
+                angulo=json.dumps({k: angulo.get(k) for k in ("titulo", "formato", "duracao", "gancho", "resumo", "assuntos")},
                                   ensure_ascii=False, indent=1),
                 obs=f"Observações do usuário: {obs}\n" if obs else "")
             ok = TAREFA.iniciar("roteiro", angulo["titulo"], cmd, entrada=prompt,

@@ -3,6 +3,11 @@
 Para atualizar: no painel, clique em **Atualizar agora** quando aparecer o aviso de versão nova.
 Ou, na pasta do projeto: `git pull`.
 
+## 1.32 — 30/12/2026
+- **Confere as imagens antes do roteiro**: cada ideia em Novo vídeo mostra se o Pexels e o Pixabay têm vídeos
+  do assunto. Sem nenhum (ex.: galgo), o painel avisa e pede confirmação; antes, o erro só aparecia na hora de
+  gerar o vídeo. Quando o roteiro fica pronto, o app confere de novo com as palavras que o roteiro usa.
+
 ## 1.31 — 16/12/2026
 - Prints do README refeitos com um canal de exemplo ("Mundo dos Bichos") e as abas atuais, incluindo as
   novas Programação e Sons relaxantes.
